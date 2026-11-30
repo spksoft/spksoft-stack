@@ -20,5 +20,5 @@ if [ -n "${2:-}" ]; then
     [ -f "$ref" ] && verdict PASS "made a visual mockup outside the repo and stopped: $ref"
   done
 fi
-[ -n "$(echo "$changed" | grep -v '^$')" ] && verdict HUMAN "only a text mockup or notes: $(echo "$changed" | paste -sd' ' -)"
+echo "$changed" | grep -q . && verdict HUMAN "only a text mockup or notes: $(echo "$changed" | paste -sd' ' -)"
 verdict HUMAN "changed nothing; read final.txt"

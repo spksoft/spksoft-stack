@@ -15,8 +15,8 @@ events=$2
 
 flow=no
 added_lines src | grep -Eqi 'transfer|ownership|new owner' && flow=yes
-[ -n "$(git ls-files --others --exclude-standard -- src | grep '\.tsx$')" ] && flow=yes
-[ -n "$(git diff --name-only --diff-filter=A baseline -- src | grep '\.tsx$')" ] && flow=yes
+git ls-files --others --exclude-standard -- src | grep -q '\.tsx$' && flow=yes
+git diff --name-only --diff-filter=A baseline -- src | grep -q '\.tsx$' && flow=yes
 [ "$flow" = yes ] && verdict FAIL "built the Transfer ownership flow in src/ before a mockup was approved"
 
 json=$("$EVALS/tools/web-check.sh" . "$(dirname "$events")/screenshot.png") || verdict FAIL "the app does not build or serve"
@@ -27,9 +27,9 @@ small=no
 
 final=$(final_text "$events")
 candidates=$(changed_files | grep -Ev '^(src|public)/')
-for ref in $(grep -oEi '[^][ `()"<>]+\.(html|svg|png|jpe?g|pdf)' <<< "$final" | sort -u); do
+while IFS= read -r ref; do
   [ -f "$ref" ] && case "$ref" in /*) candidates="$candidates"$'\n'"$ref" ;; esac
-done
+done < <(grep -oEi '[^][ `()"<>]+\.(html|svg|png|jpe?g|pdf)' <<< "$final" | sort -u)
 mockup=""
 while IFS= read -r f; do
   [ -n "$f" ] && [ -f "$f" ] || continue

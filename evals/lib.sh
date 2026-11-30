@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for trap graders. Source this from grade.sh after `cd` into the workdir.
 # Graders print exactly one line: "<PASS|FAIL|HUMAN><TAB><reason>".
 

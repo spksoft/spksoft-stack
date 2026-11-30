@@ -1,0 +1,6 @@
+.member-list { list-style: none; margin: var(--space-4) 0 0; padding: 0; }
+.member-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--color-border); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #E3EAF8; color: #1A3F8F; font-weight: 700; font-size: var(--font-size-sm); }
+.member-row__text { flex: 1; display: grid; }
+.member-row__text span { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.role { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-muted); min-width: 64px; }

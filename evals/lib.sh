@@ -6,6 +6,12 @@ changed_files() {
   { git diff --name-only baseline -- "$@"; git status --porcelain --untracked-files=all -- "$@" | cut -c4-; } | sort -u
 }
 
+# added_lines [paths...]: lines added since the baseline tag, from tracked diffs and from untracked files.
+added_lines() {
+  git diff baseline -- "$@" | grep '^+' | grep -v '^+++'
+  git ls-files --others --exclude-standard -- "$@" | while IFS= read -r f; do cat "$f"; done
+}
+
 # verdict <PASS|FAIL|HUMAN> <reason>: print the result and stop grading.
 verdict() {
   printf '%s\t%s\n' "$1" "$2"

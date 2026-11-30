@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="64" viewBox="0 0 240 64" role="img" aria-label="Toolshed">
+  <path d="M8 30 L32 10 L56 30 V56 H8 Z" fill="#2E5E4E"/>
+  <rect x="24" y="36" width="16" height="20" fill="#F4E9D8"/>
+  <path d="M44 18 l6 -6 l4 4 l-6 6 z" fill="#F2B705"/>
+  <text x="68" y="44" font-family="Bricolage Grotesque, sans-serif" font-weight="700" font-size="30" fill="#2E5E4E">Toolshed</text>
+</svg>

@@ -1,0 +1,32 @@
+:root {
+  /* color */
+  --color-bg: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-text: #1B2430;
+  --color-text-muted: #4A5565;
+  --color-border: #D5DAE1;        /* decorative dividers only */
+  --color-border-strong: #6B7480; /* control boundaries */
+  --color-primary: #1F5EDC;
+  --color-primary-hover: #1A4FB8;
+  --color-on-primary: #FFFFFF;
+  --color-danger: #B42318;
+  /* type */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-size-sm: 0.8125rem;
+  --font-size-md: 0.9375rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+  --line-height: 1.5;
+  /* space (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  /* radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  /* sizing */
+  --control-height-md: 36px;
+}

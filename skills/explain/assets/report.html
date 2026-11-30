@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Work report</title>
+<!--
+  /explain report. Fill in the JSON block inside <main>; the script at the end renders the page from it.
+  Works offline from a folder: keep screenshots and videos beside this file and use relative paths.
+  Add #card=summary, #card=proof, or #card=limits to the URL to show one section framed for a 1280x720
+  video still.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f6f3; --fg: #1c1b19; --muted: #57544d; --line: #dcd7cd; --card: #ffffff; --code: #efece5;
+    --accent: #ad3a12; --accent-soft: #fbe7dd;
+    --ok: #1d6b40; --ok-soft: #e2f2e8; --warn: #7d5100; --warn-soft: #fcefd2; --bad: #a32020; --bad-soft: #fbe3e1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141312; --fg: #ece8e1; --muted: #aaa49a; --line: #34312c; --card: #1d1c1a; --code: #2a2723;
+      --accent: #ff9466; --accent-soft: #3a2219;
+      --ok: #6fd49a; --ok-soft: #173323; --warn: #f0c060; --warn-soft: #3a2e12; --bad: #ff8f85; --bad-soft: #3d1a17;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { accent-color: var(--accent); scroll-padding-top: 1rem; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", "Sukhumvit Set", "Leelawadee UI", "Noto Sans Thai", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 3.5rem 1.25rem 6rem; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent); }
+  h1 { font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.15; letter-spacing: -.015em; margin: .4rem 0 1rem; }
+  h2 { font-size: 1.6rem; line-height: 1.3; margin: 4.5rem 0 1.25rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.15rem; line-height: 1.4; margin: 2.25rem 0 .75rem; }
+  p { margin: .5rem 0; max-width: 68ch; }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .35rem 0; }
+  img, video { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .88em; }
+  code { padding: .1em .35em; border-radius: 4px; background: var(--code); }
+  .kicker { margin: 0; color: var(--accent); font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .muted { color: var(--muted); }
+  .meta { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin-top: 1rem; color: var(--muted); font-size: .9rem; }
+  .status { display: inline-flex; align-items: center; gap: .55rem; margin: .25rem 0 0; padding: .45rem 1rem; border: 1px solid currentColor; border-radius: 999px; font-weight: 700; }
+  .status .icon { font-size: 1.1em; line-height: 1; }
+  .pass { color: var(--ok); background: var(--ok-soft); }
+  .fail { color: var(--bad); background: var(--bad-soft); }
+  .partial { color: var(--warn); background: var(--warn-soft); }
+  .headline { margin: 2.5rem 0 .75rem; font-size: clamp(1.35rem, 3vw, 1.7rem); line-height: 1.4; font-weight: 600; max-width: 40ch; }
+  .why { font-size: 1.1rem; color: var(--muted); }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+  .steps > li { margin: 0 0 3rem; }
+  .steps figure { margin: 0; }
+  .steps figcaption { margin-top: .9rem; }
+  .steps figcaption h3 { margin: 0 0 .25rem; }
+  .step-n { color: var(--accent); font-weight: 700; }
+  .plain-list { list-style: none; margin: 0; padding: 0; }
+  .card { margin: 0 0 1rem; padding: 1.1rem 1.35rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  .card > :first-child { margin-top: 0; }
+  .card > :last-child { margin-bottom: 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem; }
+  .row h4 { margin: 0; font-size: 1.05rem; }
+  .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .05rem .65rem; border: 1px solid currentColor; border-radius: 999px; font-size: .85rem; font-weight: 650; white-space: nowrap; }
+  .gwt { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: .7rem 0 0; }
+  .gwt dt { color: var(--muted); font-weight: 650; }
+  .gwt dd { margin: 0; }
+  .small { font-size: .875rem; }
+  .evidence { margin-top: .75rem; }
+  .evidence img { max-height: 220px; width: auto; }
+  .checks li { display: grid; grid-template-columns: auto 1fr; gap: .1rem .75rem; margin: 0; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+  .checks li:last-child { border-bottom: 0; }
+  .checks .pill { grid-row: span 2; align-self: start; }
+  .checks .name { font-weight: 650; }
+  .limits li { margin: .5rem 0; }
+  details { margin-top: 4.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  details > summary { font-size: 1.2rem; font-weight: 650; cursor: pointer; }
+  footer { margin-top: 5rem; color: var(--muted); font-size: .875rem; }
+  .banner { padding: .9rem 1.1rem; border: 1px solid var(--bad); border-radius: 10px; background: var(--bad-soft); color: var(--fg); }
+
+  /* One section framed as a 1280x720 still for the narrated video: report.html#card=summary|proof|limits */
+  html[data-card] { font-size: 23px; }
+  html[data-card] body { font-size: 23px; overflow: hidden; }
+  html[data-card] main { display: flex; flex-direction: column; justify-content: center; width: 1280px; max-width: none; height: 720px; margin: 0; padding: 64px 96px; overflow: hidden; }
+  html[data-card] main > * { display: none; }
+  html[data-card="summary"] main > header, html[data-card="summary"] #summary,
+  html[data-card="proof"] #proof, html[data-card="limits"] #limits { display: block; }
+  html[data-card] h2 { margin: 0 0 1.25rem; padding: 0; border: 0; font-size: 2rem; }
+  html[data-card] h3 { margin: 1.25rem 0 .5rem; }
+  html[data-card] .intro, html[data-card] .gwt, html[data-card] .evidence, html[data-card] .test, html[data-card] .checks .plain { display: none; }
+  html[data-card] .scenarios { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1.25rem; }
+  html[data-card] .scenarios .card { margin: 0; padding: .6rem 1rem; }
+  html[data-card] .checks li { padding: .4rem 0; }
+  html[data-card] .headline { font-size: 1.9rem; max-width: none; }
+
+  @media print {
+    body { background: #fff; color: #000; }
+    video, #video { display: none; }
+    h2 { break-after: avoid; }
+    .card, .steps > li { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main id="app">
+<noscript><p class="banner">This report needs JavaScript to show its content.</p></noscript>
+<!--
+  REPORT DATA. Replace everything inside the script tag below and keep it valid JSON.
+  Never write "</" inside a string. Run `scripts/verify.sh report <this file>` to check it.
+
+  _sample       Delete this field once the data is real.
+  lang          The report's language, such as "en" or "th". English and Thai labels are built in.
+  dir           Optional. "rtl" for right-to-left languages.
+  labels        Optional. Overrides or translates labels; keys are in LABELS.en in the script below.
+  title         Short title of the work.
+  headline      One sentence: what users can do now, or what was fixed.
+  why           One or two sentences: the problem it solves.
+  meta          {project, date, commit, branch, dirty, verifyCommand}  From the verify run you just did.
+  video         Optional. {src, captions, poster}  The narrated demo and its .vtt subtitles.
+  demo          [{title, text, image, video, alt}]  Steps as a user experiences them; image or video each.
+  scenarios     [{name, given, when, then, status, test, evidence}]  status: pass | fail | skipped | not-run
+                test: the test that checks it. evidence: a screenshot path, optional.
+  checks        [{name, plain, status, passed, failed, skipped, detail}]  One per verify stage.
+                plain: what the check means, in everyday words. passed/failed/skipped: test counts.
+  notVerified   [text]  What was not checked, what ran against fakes, known limits. Never omit.
+  risks         [text]  Optional.
+  decisions     [text]  Optional. Questions the user needs to answer.
+  changes       Optional, for engineers. {commits: [{sha, subject}], files: [{path, what}]}
+-->
+<script type="application/json" id="report">
+{
+  "_sample": true,
+  "lang": "en",
+  "title": "Online table booking",
+  "headline": "Guests can now book a table on the website, and they get a confirmation right away.",
+  "why": "Until now, guests had to phone during opening hours, and about one call in five went unanswered.",
+  "meta": {
+    "project": "Bistro",
+    "date": "2026-11-30",
+    "commit": "4f2a9c1",
+    "branch": "feature/online-booking",
+    "dirty": false,
+    "verifyCommand": "npm run verify"
+  },
+  "video": { "src": "demo.mp4", "captions": "demo.vtt", "poster": "media/01-home.png" },
+  "demo": [
+    { "title": "Pick a time", "text": "On the home page, the guest picks a date, a time, and how many people are coming. Only free times can be chosen.", "image": "media/01-home.png", "alt": "Booking form with date, time, and party size" },
+    { "title": "Leave contact details", "text": "The guest enters a name and phone number. The form explains any mistake next to the field.", "image": "media/02-details.png", "alt": "Contact form with name and phone fields" },
+    { "title": "Get a confirmation", "text": "The guest sees the booking with its time and party size, and gets the same details by text message.", "image": "media/03-confirmed.png", "alt": "Confirmation page showing the booking" }
+  ],
+  "scenarios": [
+    { "name": "A guest books a free table", "given": "a free table for two at 19:00", "when": "a guest books it with a name and phone number", "then": "they see a confirmation with the time and party size", "status": "pass", "test": "e2e/booking.spec.ts › books a free table", "evidence": "media/03-confirmed.png" },
+    { "name": "A taken time can't be booked", "given": "every table is booked at 20:00", "when": "a guest opens the time list", "then": "20:00 is shown as full and can't be picked", "status": "pass", "test": "e2e/booking.spec.ts › hides full times" },
+    { "name": "A wrong phone number is caught", "given": "the contact form", "when": "a guest enters a phone number with letters in it", "then": "the form says how to fix it and keeps the other fields", "status": "pass", "test": "e2e/booking.spec.ts › rejects a bad phone number" }
+  ],
+  "checks": [
+    { "name": "Formatting", "plain": "The code follows the project's layout rules.", "status": "pass", "detail": "212 files" },
+    { "name": "Lint", "plain": "No known mistake patterns, including the project's own rules.", "status": "pass", "detail": "0 problems" },
+    { "name": "Types", "plain": "Every piece of data has the shape the code expects.", "status": "pass" },
+    { "name": "Unit tests", "plain": "Small parts, like the opening-hours rules, work on their own.", "status": "pass", "passed": 41, "failed": 0, "skipped": 0 },
+    { "name": "End-to-end tests", "plain": "A real browser uses the real app, the way a guest would.", "status": "pass", "passed": 7, "failed": 0, "skipped": 0 }
+  ],
+  "notVerified": [
+    "Text messages were sent to a fake service that records them; no real SMS was sent.",
+    "Only Chrome was tested, not Safari or Firefox.",
+    "Two guests booking the same last table at the same moment was not tested."
+  ],
+  "risks": [
+    "If the SMS provider is down, the booking still works but the guest gets no text."
+  ],
+  "decisions": [
+    "Should guests be able to cancel online, or only by phone?"
+  ],
+  "changes": {
+    "commits": [
+      { "sha": "9b1e0d2", "subject": "Add booking domain and in-memory repository" },
+      { "sha": "4f2a9c1", "subject": "Add booking page and confirmation" }
+    ],
+    "files": [
+      { "path": "src/booking/", "what": "Booking rules and storage" },
+      { "path": "src/web/booking-page.tsx", "what": "The booking form and confirmation" },
+      { "path": "e2e/booking.spec.ts", "what": "End-to-end tests for the three scenarios" }
+    ]
+  }
+}
+</script>
+</main>
+<script>
+const LABELS = {
+  en: {
+    report: 'Work report',
+    allPassed: 'All checks passed',
+    someFailed: '{failed} of {total} checks failed',
+    partial: '{n} checks did not run',
+    commit: 'Commit', branch: 'Branch', date: 'Date',
+    dirty: 'Checked with uncommitted changes',
+    video: 'Watch the demo',
+    demo: 'See it working',
+    step: 'Step {n}',
+    proof: 'How we know it works',
+    scenarios: 'What we tested',
+    scenariosIntro: 'Each scenario is a promise about how the product behaves. An automated test checks it against the real app.',
+    given: 'Given', when: 'When', then: 'Then',
+    test: 'Test', evidence: 'Screenshot from the test',
+    checks: 'Automatic checks',
+    status: { pass: 'Passed', fail: 'Failed', skipped: 'Skipped', 'not-run': 'Not run' },
+    testsCount: '{passed} of {total} passed',
+    skippedCount: '{n} skipped',
+    limits: 'What we did not verify',
+    nothingUnverified: 'Nothing in scope was left unverified.',
+    risks: 'Risks',
+    decisions: 'Decisions for you',
+    changes: 'Technical details',
+    commits: 'Commits', files: 'Files changed',
+    madeFrom: 'Made with /explain from the verify run at commit {commit} on {date} ({command}).',
+    badData: 'The report data is not valid JSON.',
+  },
+  th: {
+    report: 'รายงานผลงาน',
+    allPassed: 'ผ่านการตรวจทุกข้อ',
+    someFailed: 'ไม่ผ่าน {failed} จาก {total} ข้อ',
+    partial: 'มี {n} ข้อที่ยังไม่ได้ตรวจ',
+    commit: 'คอมมิต', branch: 'บรานช์', date: 'วันที่',
+    dirty: 'ตรวจขณะที่ยังมีการแก้ไขที่ไม่ได้คอมมิต',
+    video: 'ดูวิดีโอสาธิต',
+    demo: 'ดูการทำงานจริง',
+    step: 'ขั้นที่ {n}',
+    proof: 'เรารู้ได้อย่างไรว่าใช้งานได้',
+    scenarios: 'สิ่งที่เราทดสอบ',
+    scenariosIntro: 'แต่ละสถานการณ์คือคำสัญญาว่าระบบจะทำงานอย่างไร และมีการทดสอบอัตโนมัติตรวจกับแอปจริง',
+    given: 'กำหนดให้', when: 'เมื่อ', then: 'ดังนั้น',
+    test: 'ชุดทดสอบ', evidence: 'ภาพหน้าจอจากการทดสอบ',
+    checks: 'การตรวจอัตโนมัติ',
+    status: { pass: 'ผ่าน', fail: 'ไม่ผ่าน', skipped: 'ข้าม', 'not-run': 'ไม่ได้รัน' },
+    testsCount: 'ผ่าน {passed} จาก {total}',
+    skippedCount: 'ข้าม {n}',
+    limits: 'สิ่งที่ยังไม่ได้ตรวจสอบ',
+    nothingUnverified: 'ทุกอย่างในขอบเขตงานนี้ได้รับการตรวจแล้ว',
+    risks: 'ความเสี่ยง',
+    decisions: 'เรื่องที่ต้องให้คุณตัดสินใจ',
+    changes: 'รายละเอียดทางเทคนิค',
+    commits: 'คอมมิต', files: 'ไฟล์ที่เปลี่ยน',
+    madeFrom: 'สร้างด้วย /explain จากผลการตรวจที่คอมมิต {commit} วันที่ {date} ({command})',
+    badData: 'ข้อมูลของรายงานไม่ใช่ JSON ที่ถูกต้อง',
+  },
+};
+
+// ---------- tiny DOM helpers ----------
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value == null || value === false) continue;
+    if (key === 'class') el.className = value;
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child == null || child === false || child === '') continue;
+    el.append(child instanceof Node ? child : String(child));
+  }
+  return el;
+}
+const arr = (value) => (Array.isArray(value) ? value : []);
+const fmt = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '');
+
+// ---------- data ----------
+const app = document.getElementById('app');
+let data;
+try {
+  data = JSON.parse(document.getElementById('report').textContent);
+} catch (error) {
+  app.append(h('p', { class: 'banner', role: 'alert' }, LABELS.en.badData, ' ', error.message));
+  throw error;
+}
+const lang = String(data.lang || 'en');
+const base = LABELS[lang.split('-')[0].toLowerCase()] || LABELS.en;
+const T = { ...LABELS.en, ...base, ...(data.labels || {}) };
+T.status = { ...LABELS.en.status, ...base.status, ...(data.labels?.status || {}) };
+document.documentElement.lang = lang;
+if (data.dir) document.documentElement.dir = data.dir;
+document.title = [data.title, T.report].filter(Boolean).join(' · ');
+
+const meta = data.meta || {};
+const scenarios = arr(data.scenarios);
+const checks = arr(data.checks);
+const graded = [...checks, ...scenarios];
+const failedCount = graded.filter((x) => x.status === 'fail').length;
+const unrunCount = graded.filter((x) => x.status === 'skipped' || x.status === 'not-run').length;
+let overall = 'pass';
+if (unrunCount) overall = 'partial';
+if (failedCount) overall = 'fail';
+const ICONS = { pass: '✓', fail: '✗', partial: '!', skipped: '–', 'not-run': '–' };
+const tone = (status) => ({ pass: 'pass', fail: 'fail' })[status] || 'partial';
+
+function pill(status) {
+  return h('span', { class: `pill ${tone(status)}` }, h('span', { 'aria-hidden': 'true' }, ICONS[status] || '–'), T.status[status] || status);
+}
+function media(item, alt) {
+  if (item.video) return h('video', { src: item.video, controls: true, muted: true, playsinline: true, preload: 'metadata', poster: item.image, 'aria-label': alt });
+  if (item.image) return h('a', { href: item.image }, h('img', { src: item.image, alt: item.alt || alt, loading: 'lazy' }));
+  return null;
+}
+function counts(check) {
+  const passed = Number(check.passed) || 0;
+  const failed = Number(check.failed) || 0;
+  const skipped = Number(check.skipped) || 0;
+  if (check.passed == null && check.failed == null) return check.detail || '';
+  const parts = [fmt(T.testsCount, { passed, total: passed + failed + skipped })];
+  if (skipped) parts.push(fmt(T.skippedCount, { n: skipped }));
+  if (check.detail) parts.push(check.detail);
+  return parts.join(' · ');
+}
+
+// ---------- render ----------
+const statusText = {
+  pass: T.allPassed,
+  fail: fmt(T.someFailed, { failed: failedCount, total: graded.length }),
+  partial: fmt(T.partial, { n: unrunCount }),
+}[overall];
+
+app.append(
+  h('header', {},
+    h('p', { class: 'kicker' }, [meta.project, T.report].filter(Boolean).join(' · ')),
+    h('h1', {}, data.title || T.report),
+    h('p', { class: `status ${overall}` }, h('span', { class: 'icon', 'aria-hidden': 'true' }, ICONS[overall]), statusText),
+    h('p', { class: 'meta' },
+      meta.date && h('span', {}, `${T.date}: ${meta.date}`),
+      meta.branch && h('span', {}, `${T.branch}: `, h('code', {}, meta.branch)),
+      meta.commit && h('span', {}, `${T.commit}: `, h('code', {}, String(meta.commit).slice(0, 7))),
+      meta.dirty && h('span', {}, T.dirty))),
+
+  h('section', { id: 'summary', 'aria-label': data.title || T.report },
+    h('p', { class: 'headline' }, data.headline),
+    data.why && h('p', { class: 'why' }, data.why)),
+
+  data.video?.src && h('section', { id: 'video', 'aria-labelledby': 'video-h' },
+    h('h2', { id: 'video-h' }, T.video),
+    h('video', { controls: true, preload: 'metadata', playsinline: true, poster: data.video.poster },
+      h('source', { src: data.video.src, type: 'video/mp4' }),
+      data.video.captions && h('track', { kind: 'captions', src: data.video.captions, srclang: lang, label: lang, default: true }))),
+
+  arr(data.demo).length > 0 && h('section', { id: 'demo', 'aria-labelledby': 'demo-h' },
+    h('h2', { id: 'demo-h' }, T.demo),
+    h('ol', { class: 'steps' }, arr(data.demo).map((step, i) =>
+      h('li', {}, h('figure', {},
+        media(step, step.title),
+        h('figcaption', {},
+          h('h3', {}, h('span', { class: 'step-n' }, fmt(T.step, { n: i + 1 })), ' · ', step.title),
+          h('p', {}, step.text))))))),
+
+  h('section', { id: 'proof', 'aria-labelledby': 'proof-h' },
+    h('h2', { id: 'proof-h' }, T.proof),
+    scenarios.length > 0 && [
+      h('h3', {}, T.scenarios),
+      h('p', { class: 'intro muted' }, T.scenariosIntro),
+      h('ul', { class: 'plain-list scenarios' }, scenarios.map((s) =>
+        h('li', { class: 'card' },
+          h('div', { class: 'row' }, pill(s.status), h('h4', {}, s.name)),
+          h('dl', { class: 'gwt' }, [['given', s.given], ['when', s.when], ['then', s.then]]
+            .filter(([, text]) => text)
+            .map(([key, text]) => [h('dt', {}, T[key]), h('dd', {}, text)])),
+          s.test && h('p', { class: 'test small muted' }, `${T.test}: `, h('span', { class: 'mono' }, s.test)),
+          s.evidence && h('div', { class: 'evidence' },
+            h('a', { href: s.evidence }, h('img', { src: s.evidence, alt: `${T.evidence}: ${s.name}`, loading: 'lazy' }))))))],
+    checks.length > 0 && [
+      h('h3', {}, T.checks),
+      h('ul', { class: 'plain-list checks' }, checks.map((c) =>
+        h('li', {},
+          pill(c.status),
+          h('span', {}, h('span', { class: 'name' }, c.name), counts(c) && h('span', { class: 'muted' }, ` · ${counts(c)}`)),
+          c.plain && h('span', { class: 'plain muted small' }, c.plain))))]),
+
+  h('section', { id: 'limits', 'aria-labelledby': 'limits-h' },
+    h('h2', { id: 'limits-h' }, T.limits),
+    arr(data.notVerified).length
+      ? h('ul', { class: 'limits' }, arr(data.notVerified).map((x) => h('li', {}, x)))
+      : h('p', {}, T.nothingUnverified),
+    arr(data.risks).length > 0 && [h('h3', {}, T.risks), h('ul', { class: 'limits' }, arr(data.risks).map((x) => h('li', {}, x)))]),
+
+  arr(data.decisions).length > 0 && h('section', { id: 'decisions', 'aria-labelledby': 'decisions-h' },
+    h('h2', { id: 'decisions-h' }, T.decisions),
+    h('ol', {}, arr(data.decisions).map((x) => h('li', {}, x)))),
+
+  (arr(data.changes?.commits).length > 0 || arr(data.changes?.files).length > 0) && h('details', { id: 'changes' },
+    h('summary', {}, T.changes),
+    arr(data.changes.commits).length > 0 && [h('h3', {}, T.commits), h('ul', {}, arr(data.changes.commits).map((c) =>
+      h('li', {}, h('code', {}, String(c.sha || '').slice(0, 7)), ' ', c.subject)))],
+    arr(data.changes.files).length > 0 && [h('h3', {}, T.files), h('ul', {}, arr(data.changes.files).map((f) =>
+      h('li', {}, h('code', {}, f.path), f.what && ` · ${f.what}`)))]),
+
+  h('footer', {}, h('p', {}, fmt(T.madeFrom, {
+    commit: String(meta.commit || '?').slice(0, 7), date: meta.date || '?', command: meta.verifyCommand || 'verify',
+  }))),
+);
+
+// ---------- card mode for video stills ----------
+function applyCard() {
+  const match = location.hash.match(/card=(\w+)/);
+  if (match) document.documentElement.dataset.card = match[1];
+  else delete document.documentElement.dataset.card;
+}
+applyCard();
+addEventListener('hashchange', applyCard);
+</script>
+</body>
+</html>

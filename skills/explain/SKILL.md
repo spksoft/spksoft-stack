@@ -1,6 +1,6 @@
 ---
 name: explain
-description: Explain finished work to the person who asked for it, the way a developer demos a feature to a CEO. Covers what users can do now, a demo of the real app, how it was tested, and what was not verified, in plain words and in any language. Produces a single-page HTML report, or a narrated demo video with local text-to-speech and subtitles, built only from evidence: the diff, approved scenarios, and a fresh verify run. Use when the user runs /explain, or asks for a report, demo, walkthrough, or video of what was implemented and how it was tested, for example "/explain what you implemented in a video" or "/explain it in a report in Thai". Not for explaining code or concepts in chat.
+description: Explain finished work to the person who asked for it, the way a developer demos a feature to a CEO. Covers what users can do now, a demo of the real app, how it was tested, and what was not verified, in plain words and in any language. Produces a single-page HTML report, or a narrated demo video with local text-to-speech and subtitles, built only from evidence, namely the diff, approved scenarios, and a fresh verify run. Use when the user runs /explain, or asks for a report, demo, walkthrough, or video of what was implemented and how it was tested, for example "/explain what you implemented in a video" or "/explain it in a report in Thai". Not for explaining code or concepts in chat.
 ---
 
 # explain

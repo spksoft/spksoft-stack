@@ -26,7 +26,10 @@ for (const dir of readdirSync(root)) {
   const fields = Object.fromEntries(
     match[1].split("\n").filter((line) => /^\w[\w-]*:/.test(line)).map((line) => {
       const at = line.indexOf(":");
-      return [line.slice(0, at), line.slice(at + 1).trim()];
+      const key = line.slice(0, at);
+      const value = line.slice(at + 1).trim();
+      for (const problem of plainScalarProblems(value)) problems.push(`${dir}: ${key} ${problem}`);
+      return [key, value.replace(/^(["'])(.*)\1$/, "$2")];
     }),
   );
   const { name = "", description = "" } = fields;
@@ -36,6 +39,17 @@ for (const dir of readdirSync(root)) {
   }
   if (!description) problems.push(`${dir}: description is empty`);
   if (description.length > 1024) problems.push(`${dir}: description is ${description.length} characters (max 1024)`);
+}
+
+// Agents parse frontmatter as YAML and silently skip a skill whose YAML is invalid, so catch the
+// usual mistakes in an unquoted one-line value. Quoted values are left to the YAML parser.
+function plainScalarProblems(value) {
+  if (/^["']/.test(value)) return [];
+  const found = [];
+  if (/:(\s|$)/.test(value)) found.push('contains ": ", which YAML reads as a nested mapping; rephrase it or quote the value');
+  if (/\s#/.test(value)) found.push('contains " #", which YAML reads as the start of a comment; rephrase it or quote the value');
+  if (/^([[\]{}&*!|>%@`]|[-?](\s|$))/.test(value)) found.push("starts with a YAML indicator character; quote the value");
+  return found;
 }
 
 if (problems.length) {

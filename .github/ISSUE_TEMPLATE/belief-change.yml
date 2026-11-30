@@ -1,0 +1,35 @@
+---
+name: Propose a belief change
+description: Add, remove, or reword a mindset or belief in one of the skills.
+labels: [belief]
+body:
+  - type: input
+    id: skill
+    attributes:
+      label: Skill and belief
+      placeholder: design-mindset, belief 5
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: The change
+      description: The new wording, or what should go and why.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: The behavior it should change
+      description: >-
+        What does an agent do today, without the change, that this fixes?
+        Beliefs that do not change behavior cost tokens and stay out.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Eval evidence
+      description: >-
+        Base vs skill results on a trap, ideally one designed without
+        seeing the new wording. See CONTRIBUTING.md.

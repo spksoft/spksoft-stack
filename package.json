@@ -1,0 +1,27 @@
+{
+  "name": "spksoft-stack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent Skills that give coding agents a senior engineer's and designer's mindset, with evals that show they change behavior.",
+  "author": "spksoft",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spksoft/spksoft-stack.git"
+  },
+  "homepage": "https://github.com/spksoft/spksoft-stack#readme",
+  "keywords": [
+    "pi-package",
+    "agent-skills",
+    "coding-agents",
+    "evals"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  },
+  "scripts": {
+    "check": "node scripts/check-skills.mjs"
+  }
+}

@@ -1,0 +1,35 @@
+---
+name: An agent slipped
+description: The skills were loaded and the agent still did the hurried thing.
+labels: [agent-slip]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: >-
+        The task you gave, what the agent did, and what a careful engineer
+        or designer would have done instead.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Agent, model, and thinking level
+      placeholder: Pi 1.6.1, claude-opus-5-5, xhigh
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: >-
+        A transcript excerpt, the diff, or the final message. Say whether the
+        skill was actually loaded (look for a read of SKILL.md).
+  - type: textarea
+    id: trap
+    attributes:
+      label: Could this become a trap?
+      description: >-
+        A tiny repo and one prompt that reproduce the slip. Optional, but it
+        is the fastest way to a fix: see CONTRIBUTING.md.

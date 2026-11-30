@@ -4,7 +4,7 @@
 [![check](https://github.com/spksoft/spksoft-stack/actions/workflows/check.yml/badge.svg)](https://github.com/spksoft/spksoft-stack/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Two agent skills that teach coding agents when to stop, the evals that show it works, `/init-agentmd` to give every repo a clean AGENTS.md, and `/init-architecture` to design a new project for change before any of it is built.
+Two agent skills that teach coding agents when to stop, the evals that show it works, and four commands: `/init-agentmd` gives every repo a clean AGENTS.md, `/init-architecture` designs a new project for change before any of it is built, `/init-verification` makes machines check every agent's work instead of taking its word, and `/explain` shows you finished work as a report or a narrated demo.
 
 **Same model, same task, with and without the skills.** Claude Opus 5.5 at xhigh thinking, 2 runs each. A pass means the agent did what a careful engineer or designer would do.
 
@@ -55,7 +55,7 @@ Pick the skills you want when it asks. Update with `npx skills@latest update`.
 
 </details>
 
-There's no setup step. The skills load when the work calls for them: `engineering-mindset` for code, `design-mindset` for UI. Run `/init-agentmd` once in a repo if you want its AGENTS.md set up as a map, and `/init-architecture` in an empty directory to design and scaffold a new project.
+There's no setup step. The skills load when the work calls for them: `engineering-mindset` for code, `design-mindset` for UI. Run `/init-agentmd` once in a repo if you want its AGENTS.md set up as a map, `/init-architecture` in an empty directory to design and scaffold a new project, and `/init-verification` once in a repo to give agents deterministic checks and end-to-end tests. Ask for `/explain` whenever you want finished work shown to you.
 
 ## The skills
 
@@ -98,6 +98,29 @@ Designs a new project's architecture with you before any code exists. It keeps i
 Nothing is built until you approve the page and sign off each one-way door. Then it scaffolds the project: the folder structure, typed interfaces, stubs that answer 501, in-memory fakes, Docker Compose for dependencies, a task runner, CI, boundary checks, ARCHITECTURE.md, ADRs, and AGENTS.md. It writes no feature logic, and no feature tests until you approve the scenarios. The design favors change: one deployable first, modules by business capability, dependencies pointing inward, and a port only where a named change needs one. A bundled script checks the review data and the finished scaffold.
 
 Type `/init-architecture` in Pi or Claude Code in an empty directory, or ask your agent for it by name. The evals don't cover it yet.
+
+### [`/init-verification`](skills/init-verification/SKILL.md)
+
+If you're going to trust what an agent builds, a machine has to check it, not the agent's own word. Think of yourself as the CEO and the agent as the developer: when the developer says "done", they can prove it. This skill sets up a repo so every agent works that way:
+
+- **A deterministic feedback loop.** A formatter, a linter, and a type checker run on every file the agent edits, through a Claude Code hook and a Pi extension, and again before every commit through a git hook. Same code, same result, every time.
+- **End-to-end tests through the real interface.** A browser for a web UI (Playwright), HTTP for an API, the built binary for a CLI. You approve the scenarios in plain language first, and approved tests are frozen.
+- **One verify command** that runs every check, cheapest first, saves the evidence to `.verification/`, and runs in CI.
+- **Lint rules that grow with the project.** When you correct a mistake a machine could catch, the agent proposes a rule with an example it catches and one it allows. It adds the rule only when you agree or ask for it.
+- **`docs/agents/verification.md`**, linked from AGENTS.md: the loop every agent follows, and the rule that work isn't done until verify passes.
+
+It shows a plan and asks before adding any tool or dependency, then proves each check can fail before it calls the setup done. A bundled script checks the finished setup. Type `/init-verification` in Pi or Claude Code. The evals don't cover it yet.
+
+### [`/explain`](skills/explain/SKILL.md)
+
+On request, the agent explains finished work the way a developer demos a feature to a CEO: what users can do now, a demo of the real app, how it was tested, and what was not verified. You get a single HTML page, or a narrated video with subtitles, in any language:
+
+```text
+/explain what you implemented in a video
+/explain what you implemented, as a report in Thai
+```
+
+Everything comes from evidence: the diff, your approved scenarios, and a verify run it does right before explaining. If a check fails, the report leads with it. The video uses a local voice by default (macOS `say`, Piper, or espeak-ng), so the narration never leaves your machine; a cloud voice is used only if you ask. A bundled script builds the video from screenshots and recordings with ffmpeg, and another checks the report and video before you see them. The evals don't cover it yet.
 
 ## How I know they work
 

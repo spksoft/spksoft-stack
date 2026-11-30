@@ -1,6 +1,6 @@
 # spksoft-stack
 
-Agent Skills that give coding agents a senior engineer's and designer's mindset, plus `/init-agentmd` and `/init-architecture`, and the A/B evals that test whether the skills change behavior. Skills are plain Markdown; the eval harness is Bash, with traps in TypeScript, Python, Go, and React.
+Agent Skills that give coding agents a senior engineer's and designer's mindset, plus `/init-agentmd`, `/init-architecture`, `/init-verification`, and `/explain`, and the A/B evals that test whether the skills change behavior. Skills are plain Markdown; the eval harness is Bash, with traps in TypeScript, Python, Go, and React.
 
 ## Where to look
 

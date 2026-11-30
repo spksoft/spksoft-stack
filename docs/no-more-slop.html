@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>No More Slop: สรุปหลักการกัน AI slop ในงานซอฟต์แวร์</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfaf7; --fg: #1d1c1a; --muted: #5d5a54; --line: #e3ded4;
+    --card: #ffffff; --accent: #b4401a; --accent-soft: #fbe9e1;
+    --ok: #1f6f43; --ok-soft: #e3f3ea; --warn: #8a5a00; --warn-soft: #fdf1d6;
+    --code: #f1eee7;
+    @media (prefers-color-scheme: dark) {
+      --bg: #161513; --fg: #ece8e1; --muted: #a8a299; --line: #34312c;
+      --card: #1f1d1a; --accent: #ff8a5c; --accent-soft: #3a2219;
+      --ok: #6fd49a; --ok-soft: #173323; --warn: #f0c060; --warn-soft: #3a2e12;
+      --code: #2a2723;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.75 system-ui, -apple-system, "Sukhumvit Set", "IBM Plex Sans Thai", "Noto Sans Thai", sans-serif;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+  h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.25; margin: .5rem 0 .25rem; }
+  h2 { font-size: 1.55rem; margin: 3.5rem 0 .75rem; padding-top: 1rem; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+  a { color: var(--accent); }
+  .sub { color: var(--muted); margin: 0 0 1.5rem; }
+  .kicker { color: var(--accent); font-weight: 700; letter-spacing: .04em; font-size: .85rem; text-transform: uppercase; }
+  code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  .tldr { border-left: 5px solid var(--accent); }
+  .note { background: var(--warn-soft); border-color: transparent; }
+  .note strong:first-child { color: var(--warn); }
+  .opinion { background: var(--ok-soft); border-color: transparent; }
+  .opinion strong:first-child { color: var(--ok); }
+  blockquote { margin: 1rem 0; padding: .5rem 1rem; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+  blockquote p { margin: .25rem 0; }
+  .src { color: var(--muted); font-size: .85rem; }
+  nav.toc ol { columns: 2 16rem; margin: 0; padding-left: 1.25rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+  .grid .card { margin: 0; }
+  .stat { font-size: 1.9rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+  /* inverted trust pyramid */
+  .pyramid { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 1.25rem 0; }
+  .pyramid div { text-align: center; padding: .55rem .75rem; color: #fff; border-radius: 6px; line-height: 1.4; }
+  .pyramid small { display: block; opacity: .9; }
+  .p1 { width: 100%; background: #7a2a10; } .p2 { width: 84%; background: #a33a17; }
+  .p3 { width: 66%; background: #c4572b; } .p4 { width: 48%; background: #d98159; }
+  .p5 { width: 30%; background: #8a847a; }
+  /* tables */
+  .table-wrap { overflow: auto; max-inline-size: 100%; border: 1px solid var(--line); border-radius: 10px; margin: 1rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; background: var(--card); }
+  caption { text-align: start; padding: .6rem .9rem; font-weight: 700; color: var(--muted); }
+  th, td { text-align: start; vertical-align: top; padding: .6rem .9rem; border-top: 1px solid var(--line); }
+  thead th { background: var(--code); border-top: 0; white-space: nowrap; }
+  td:first-child { min-width: 9rem; }
+  table.num td:first-child { min-width: 0; }
+  ul.check { list-style: none; padding-left: 0; }
+  ul.check li { padding-left: 1.8rem; position: relative; margin: .45rem 0; }
+  ul.check li::before { content: "☐"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  details { margin: .75rem 0; }
+  summary { cursor: pointer; font-weight: 700; }
+  ol li, ul li { margin: .3rem 0; }
+  footer { margin-top: 4rem; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+
+<p class="kicker">สรุป + research · อัปเดต 26 พ.ย. 2026</p>
+<h1>No More Slop: หลักการกัน AI slop ในงานซอฟต์แวร์</h1>
+<p class="sub">รวมสองทอล์กที่ทำเป็นคลิปใน <code>spksoftcom-media</code> คือ <strong>"All Code Is Slop (Except Mine)"</strong> ของ Lauren Tan กับ <strong>"12 Rules for a Software Factory That Doesn't Ship Slop"</strong> ของ Dex Horthy พร้อม <strong>No AI Slop Manifesto</strong> และข้อมูลเพิ่มจากต้นทาง ได้แก่ SlopCodeBench, ทอล์ก "No More Slop" ของ swyx, นโยบาย AI ของ Ghostty และชุด lint rule กัน slop</p>
+
+<div class="card tldr">
+  <strong>TL;DR: 7 ข้อที่ควรจำ</strong>
+  <ol>
+    <li><strong>Slop คือ</strong> งานที่คนทำลงแรงน้อยกว่าแรงที่คนรับต้องใช้เพื่อเข้าใจมัน การใช้ AI ไม่ได้ทำให้งานเป็น slop เอง งานจะเป็น slop ตอนที่ส่งต่อไปโดยไม่มีใครรับผิดชอบคุณภาพ</li>
+    <li><strong>AI เขียนของใหม่เก่ง แต่ดูแลโค้ดเดิมไม่เก่ง</strong> ใน SlopCodeBench ตัวที่ดีที่สุดผ่านเทสครบทุกข้อแค่ราว 16% ของด่าน แต่ถ้านับแค่ฟีเจอร์ใหม่จะผ่าน 66–74%</li>
+    <li><strong>ต้นเหตุอยู่ที่วิธีเทรน</strong> ตัวให้คะแนนดูแค่ว่าเทสผ่านหรือไม่ ไม่มีการหักคะแนนเมื่อดีไซน์แย่ และคุณภาพดีไซน์ก็ยังไม่มีตัววัดที่เร็วพอจะเอามาเทรน</li>
+    <li><strong>Codebase คือ input ก้อนใหญ่ที่สุดของ agent</strong> agent จะลอก pattern ที่เห็นในโค้ด ถ้ามีของแย่อยู่ มันจะลามเหมือนวัชพืช</li>
+    <li><strong>ทุกครั้งที่ต้องแก้ agent ให้แปลงการแก้นั้นเป็นการเช็คที่รันได้</strong> (lint, type, test, API ที่ใช้ผิดไม่ได้) แทนการเพิ่มบรรทัดใน AGENTS.md</li>
+    <li><strong>ให้ agent พิสูจน์งานตัวเอง</strong> ด้วยวิดีโอ ภาพหน้าจอ ผลเทส หรือ formal verification แล้วให้คนรีวิวหลักฐานพวกนี้</li>
+    <li><strong>วางรากฐานก่อนสร้างโรงงาน</strong> ถ้า loop ที่ใช้เขียนโค้ดยังออกมาเป็น slop การ automate loop นั้นจะได้ slop มากขึ้นและเผา token มากขึ้น ควรวางแผนเรื่องที่แก้ทีหลังแล้วเจ็บ และต้องรีวิว<em>อะไรสักอย่าง</em>เสมอ</li>
+  </ol>
+</div>
+
+<nav class="toc card" aria-label="สารบัญ">
+  <strong>สารบัญ</strong>
+  <ol>
+    <li><a href="#what">Slop คืออะไร</a></li>
+    <li><a href="#why">ทำไม AI ถึงผลิต slop (หลักฐาน)</a></li>
+    <li><a href="#lauren">All Code Is Slop (Except Mine)</a></li>
+    <li><a href="#dex">12 กฎโรงงานซอฟต์แวร์ของ Dex</a></li>
+    <li><a href="#manifesto">No AI Slop Manifesto</a></li>
+    <li><a href="#research">Research เพิ่มเติม</a></li>
+    <li><a href="#synthesis">สังเคราะห์: จุดร่วม / จุดต่าง</a></li>
+    <li><a href="#checklist">Checklist ใช้ได้เลย</a></li>
+    <li><a href="#sources">แหล่งอ้างอิง</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="what">1. Slop คืออะไร</h2>
+
+<p>มีนิยามที่เสริมกันอยู่สามแบบ</p>
+<div class="grid">
+  <div class="card">
+    <strong>Manifesto: ดูที่ความไม่สมมาตรของแรง</strong>
+    <p>"Slop is when we put less effort into producing something than we ask the consumer to spend understanding it." ตอนนี้การผลิต PR พันบรรทัดหรือเอกสารสิบหน้าแทบไม่มีต้นทุน แต่ต้นทุนของคนรีวิวยังเท่าเดิม</p>
+  </div>
+  <div class="card">
+    <strong>swyx: slop เป็นคุณสมบัติของผลงาน</strong>
+    <p>slop คือผลงานที่คุณภาพต่ำ ไม่จริงใจ หรือไม่ถูกต้อง ไม่ว่าคนหรือ AI จะเป็นคนทำ คำตรงข้ามคือ <em>kino</em> หรืองานที่มีฝีมือและน่าเสพ เครื่องมือเดียวกันให้ผลได้ทั้งสองแบบ ตัวที่ทำให้ต่างกันคือ judgment</p>
+  </div>
+  <div class="card">
+    <strong>Ghostty: ภาระตกอยู่กับคนรับ</strong>
+    <p>"It is rude and disrespectful to approach this boundary with low-effort, unqualified work, since it puts the burden of validation on the maintainer." พวกเขาย้ำว่าปัญหาอยู่ที่คน ไม่ใช่เครื่องมือ</p>
+  </div>
+</div>
+
+<blockquote>
+  <p><strong>Law of anti-slop</strong> (swyx ดัดแปลงจาก Brandolini's law): การสู้กับ slop ต้องใช้ <em>taste</em> มากกว่าการผลิตมันหนึ่งระดับ (order of magnitude)</p>
+</blockquote>
+
+<p><strong>คำถามทดสอบตัวเองก่อนส่งงาน:</strong> "คนรับต้องเหนื่อยกว่าเรามั้ย?" ถ้าใช่ งานนั้นคือ slop</p>
+
+<!-- ============================================================ -->
+<h2 id="why">2. ทำไม AI ถึงผลิต slop: หลักฐาน</h2>
+
+<h3>2.1 SlopCodeBench: ข้อสอบที่ให้ AI ต่อเติมโค้ดของตัวเอง</h3>
+<p>ข้อสอบทั่วไปให้โจทย์ครั้งเดียวแล้วรันเทส SlopCodeBench (Orlanski et al., UW–Madison / WSU / MIT, arXiv 2603.24755) ให้โจทย์เป็นด่าน requirement เปลี่ยนไปเรื่อยๆ และทุกด่านต้องผ่านทั้งเทสฟีเจอร์ใหม่และเทสฟีเจอร์เดิม (regression) มีทั้งหมด 36 โจทย์ 196 ด่าน</p>
+
+<div class="grid">
+  <div class="card"><div class="stat">12.2–16.3%</div>strict pass (ผ่านทุกเทสรวม regression) ของโมเดล frontier รอบ ต.ค. 2026 ตัวที่ดีสุดคือ GPT-6 Astra XHigh ได้ 32/196</div>
+  <div class="card"><div class="stat">65.8–74.0%</div>core pass (นับแค่ฟีเจอร์ใหม่ของด่านนั้น) ช่องว่างระหว่างสองตัวเลขนี้คือของเดิมที่พังไประหว่างทาง</div>
+  <div class="card"><div class="stat">14.8 → 16.3%</div>คะแนนดีขึ้นระหว่าง พ.ค. ถึง ต.ค. ดีขึ้นจริง "but not as fast as anyone would have you believe"</div>
+  <div class="card"><div class="stat">1,435</div>เทสเคสที่ยังพังในโค้ดสุดท้ายของรันที่ดีที่สุด ในจำนวนนี้ 1,178 เคสเป็น regression</div>
+</div>
+
+<div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-scb">
+<table>
+  <caption id="cap-scb">ผลวิจัยด้านคุณภาพโค้ด (paper + update ต.ค. 2026)</caption>
+  <thead><tr><th>สิ่งที่วัด</th><th>ผล</th></tr></thead>
+  <tbody>
+    <tr><td>Structural erosion (โค้ดพันกัน)</td><td>เพิ่มขึ้นใน <strong>77%</strong> ของ trajectory</td></tr>
+    <tr><td>Verbosity (เยิ่นเย้อ)</td><td>เพิ่มขึ้นใน <strong>75.5%</strong> ของ trajectory</td></tr>
+    <tr><td>เทียบกับ repo Python ที่คนเขียน 473 repo</td><td>โค้ดของ agent เยิ่นเย้อกว่า <strong>2.3×</strong> และพันกันมากกว่า <strong>2.0×</strong></td></tr>
+    <tr><td>สั่งใน prompt ให้เขียนโค้ดสะอาด</td><td>ลดความรกตอนเริ่มได้ถึงราว 1/3 แต่<strong>ไม่ได้ลดอัตราการเสื่อม</strong></td></tr>
+    <tr><td>เปิด effort สูงสุด (XHigh)</td><td>แพงขึ้น 2.11–4.22× แต่ไม่ได้ผ่านมากขึ้นเสมอไป เช่น Opus 5.5 ผ่าน strict ลดจาก 28 เหลือ 25</td></tr>
+    <tr><td>สัดส่วนบรรทัดที่โดน slop rule อย่างน้อย 1 ข้อ</td><td>77.75–94.25% ของ SLOC (heuristic, 28 โจทย์)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>2.2 ต้นเหตุ: ตอนเทรนไม่มีการหักคะแนนดีไซน์แย่</h3>
+<p>Dex อธิบายไว้ใน <em>Why Software Factories Fail</em> ว่าโมเดลเขียนโค้ดถูกเทรนด้วย RL โดยให้ลองแก้โจทย์เป็นล้านรอบ ให้คะแนนแต่ละรอบ แล้วปรับให้ทำแบบที่ได้คะแนนดีบ่อยขึ้น ตัวให้คะแนนทั่วไปถามแค่สองข้อ</p>
+<ul>
+  <li><code>FAIL_TO_PASS</code>: แก้สิ่งที่สั่งได้หรือไม่</li>
+  <li><code>PASS_TO_PASS</code>: ทำของอื่นพังหรือไม่</li>
+</ul>
+<p>ไม่มีข้อไหนถามว่าเดือนหน้าโค้ดนี้จะแก้ต่อง่ายหรือไม่ ผลที่ได้คือนิสัยที่เห็นกันบ่อย เช่น ครอบ <code>try/catch</code> ทุกที่ cast type ลวกๆ และก๊อปโค้ดไปแปะหลายที่ (shotgun surgery)</p>
+<blockquote>
+  <p>"Tests give you feedback in seconds, but the cost function of bad architecture is measured in weeks, months, maybe even years."</p>
+  <p>"If a model could reliably tell good code from bad, it might have written the good version to begin with."</p>
+</blockquote>
+<p>ข้อสรุปคือ AI reviewer และการเผา token เพิ่ม <strong>ยกพื้นได้ แต่ยกเพดานไม่ได้</strong> มันช่วยจับเรื่องโง่ๆ ได้ แต่เพดานถูกกำหนดไว้แล้วตั้งแต่ตอนเทรน</p>
+
+<h3>2.3 slop ทบต้น</h3>
+<p>Lauren บอกว่า "your codebase is one of the largest inputs" ทางลัด anti-pattern และโค้ดที่ deprecated แล้ว จะถูก agent ตัวถัดไปลอกต่อ "since it looks like the established pattern" Manifesto พูดเรื่องเดียวกันว่า "Slop compounds. The more slop sits in our knowledge base, in chat, in code, the more of it the next agent reads and copies." และเมื่อ slop เยอะขึ้น ทีมก็จะค่อยๆ หมดแรงจะสู้กับมัน</p>
+
+<div class="card note">
+  <strong>สัญญาณจากอุตสาหกรรม:</strong> รายงาน Faros AI ที่ Dex ยกมาพบว่า หลังจากทีมต่างๆ ใช้ AI coding หนักขึ้น PR ที่ merge โดยไม่มีใครรีวิวเพิ่มขึ้น 31.3% incident ต่อ PR เพิ่มขึ้น 242.7% และบั๊กต่อ dev เพิ่มขึ้น 54% Dex เองบอกว่าตัวเลขนี้เป็น "correlation signal" ยังไม่ใช่หลักฐานมัดตัว
+</div>
+
+<!-- ============================================================ -->
+<h2 id="lauren">3. "All Code Is Slop (Except Mine)": Lauren Tan</h2>
+<p class="src">Lauren Tan (poteto) ทีม Grok Bot ที่ SpaceXSI · AI Engineer CODE 2026 main stage · 11 พ.ย. 2026 · <a href="https://www.youtube.com/watch?v=O_zcc6Xl12g">วิดีโอ</a></p>
+
+<p><strong>Thesis:</strong> งานของ software engineer ตอนนี้คือการรักษาหรือยกระดับคุณภาพโค้ดไว้ ในขณะที่ productivity เพิ่มขึ้นมหาศาล เธอไม่เรียกสิ่งนี้ว่า software factory แต่เรียกว่าเรื่องของ <strong>ความไว้ใจ</strong> ซึ่งไม่ใช่การไว้ใจแบบหลับหูหลับตา แต่เป็นการลงทุนกับสภาพแวดล้อมของ agent จนไว้ใจได้ว่ามันจะทำสิ่งที่ถูก เธอใช้เวลาประมาณ 6 เดือนกว่าจะไปถึงจุดที่ส่งได้หลายพัน PR ต่อเดือน</p>
+
+<h3>3.1 พีระมิดความไว้ใจ (Inverted trust pyramid)</h3>
+<p>ภาพนี้บอกว่าควรลงแรงกับสภาพแวดล้อมของ agent ตรงไหน ชั้นบนกว้างที่สุดและ deterministic ที่สุด ส่วนชั้นล่างที่ต้องใช้ judgment ควรเล็กที่สุด</p>
+<div class="pyramid" role="img" aria-label="พีระมิดกลับหัว: บนสุดคือโค้ดและ architecture, ถัดมาคือ lint type test, ถัดมาคือ verification, ถัดมาคือกฎภาษาคน, ปลายสุดคือ human review">
+  <div class="p1"><strong>โค้ดเอง: API design · architecture · refactoring</strong><small>deterministic: ทำให้ทำผิดไม่ได้ตั้งแต่ต้น</small></div>
+  <div class="p2"><strong>Lint rules · type system · compiler · tests</strong><small>deterministic: บังคับให้ถูกโดย default</small></div>
+  <div class="p3"><strong>Verification: runtime + formal</strong><small>หาบั๊ก, เช็ค invariant, เช็คว่า agent เข้าใจเจตนา</small></div>
+  <div class="p4"><strong>Prose: rules · skills · AGENTS.md</strong><small>เฉพาะเรื่องที่ต้องใช้ judgment</small></div>
+  <div class="p5"><strong>Human review</strong></div>
+</div>
+
+<blockquote><p>"Whenever you're correcting your agent, think about how you can make that a deterministic check instead of adding another line to your rules or your agents.md, because it's far more reproducible when it's in code."</p></blockquote>
+
+<h3>3.2 Codebase คือสวน</h3>
+<p>ปี 2024 เธอรีวิว PR ของเพื่อนวันละราว 3 อัน ตอนนี้เป็นราว 300 อัน โค้ดไหลเข้ามาต่อเนื่องจนเหมือนสิ่งมีชีวิต ข้อจำกัดและ guardrail ที่เราวางไว้คือฐานคอนกรีตที่โค้ดใหม่จะงอกรอบๆ งานของวิศวกรจึงคล้ายงานทำสวนมากขึ้น ต้องทำให้ codebase สะอาดที่สุด เพื่อให้ agent ลอกแต่ของดี</p>
+
+<h3>3.3 เทคนิคจริงจาก Grok Bot และเฟรมเวิร์ก Dune</h3>
+<p>Dune คือ client framework ที่ทีมสร้างขึ้นเอง (เธอเทียบว่าเป็น "Next.js for Electron apps") ส่วนที่น่าสนใจของมันไม่ใช่เทคนิค แต่เป็น <strong>ข้อจำกัดและ lint rule</strong> ที่ฝังบทเรียนการทำ desktop app เอาไว้</p>
+<div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-lauren">
+<table>
+  <caption id="cap-lauren">ปัญหาที่ agent ทำซ้ำ และวิธีที่ทีมทำให้ปัญหานั้นหายไปทั้งประเภท</caption>
+  <thead><tr><th>ปัญหา</th><th>วิธีแก้</th><th>หลักการ</th></tr></thead>
+  <tbody>
+    <tr><td><code>useEffect</code> ใช้ยาก (มีคนแซวว่าต้องจบ PhD) agent ใช้ผิดตลอด</td><td><strong>แบนใน product code</strong> ให้ใช้ได้เฉพาะใน Dune API บางจุด</td><td>"Anything that requires nuance to use well often leads to slop." ปัญหานี้หายไปทั้งประเภท และไม่ต้องจับใน review อีก</td></tr>
+    <tr><td>agent import โค้ด main thread เข้าไปใน renderer (Electron) ทำให้เกิด long task และ jank</td><td>แยกเป็น 2 directory บนสุด <code>electron-main</code> กับ <code>electron-renderer</code> แล้วแบน import ข้ามกันด้วย dependency graph analyzer และ lint</td><td><strong>Context through directory structure</strong> ให้โครงสร้างโฟลเดอร์สื่อ context แทนการอธิบายเป็นตัวหนังสือ</td></tr>
+    <tr><td>agent ใช้ <code>setTimeout</code>, <code>requestAnimationFrame</code>, <code>requestIdleCallback</code> เป็น quick fix เพื่อแปะทับปัญหาที่ architecture แบบ imperative ของ VS Code ชนกับ React ที่เป็น declarative (ตัวอย่างจาก Cursor)</td><td>แก้ที่ architecture และใช้ lint บอกให้แก้ที่ต้นเหตุ</td><td>timer ลามไปทั้งแอป ทำให้ GC หนักและแอปหน่วง ตัว architecture เองทำให้ทั้งแอปและ agent แย่ลง</td></tr>
+    <tr><td>agent เขียน comment อธิบายว่าทำไม quick fix นี้สมเหตุสมผล ตัวถัดไปอ่านแล้วก็ทำตาม</td><td><strong>แบน comment 99%</strong> แล้วใช้ lint rule ที่มี error message ชัดๆ บอก agent ให้แก้ root cause</td><td>comment เก่าเร็ว ไม่มีใครอ่าน เป็นช่องให้ agent อ้างเหตุผลไม่ทำสิ่งที่ถูก และที่แย่ที่สุดคือ <strong>บังคับใช้ไม่ได้</strong></td></tr>
+    <tr><td>agent เอา correction เล็กๆ ไปเขียนใน markdown แล้วยึดเป็นกฎเหล็ก (over-rotate)</td><td>ใช้ prose ให้น้อย ถ้าเป็นไปได้ให้ย้ายไปเป็นการเช็คในโค้ด</td><td>markdown, rules และ skills คือชั้นล่างสุดของพีระมิด</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>หลักการรวม:</strong> ทุกครั้งที่แก้ agent ให้แปลงเป็นการเช็คแบบ deterministic หรือหาทางกำจัดปัญหานั้นทั้งประเภทด้วย API design หรือ architecture ที่ดีกว่าเดิม ทำแบบนี้บ่อยพอ สิ่งที่ต้องดูใน code review จะน้อยลงเรื่อยๆ จนถึงจุดที่แทบไม่มีอะไรเหลือให้รีวิว แล้วให้ agent merge PR ส่วนใหญ่ของตัวเองได้</p>
+
+<h3>3.4 Verification: รีวิวหลักฐานแทนรีวิว diff</h3>
+<ul>
+  <li><strong>Code review หดเหลือการดู verification artifacts</strong> ได้แก่ วิดีโอ ภาพหน้าจอ diagram และผล formal verification</li>
+  <li><strong>Runtime verification</strong> คือให้ agent รันโค้ดเองและใช้ debugging tool แบบเดียวกับที่คนใช้ เช่น Chrome DevTools Protocol</li>
+  <li><strong>Feature map</strong> คือ "site map" ของทุกฟีเจอร์จากมุมของผู้ใช้ ทำให้คนกับ agent ใช้คำศัพท์เดียวกัน agent ไม่ต้องเดาว่า "ไอ้ปุ่มใน sidebar ซ้าย" คืออะไร</li>
+  <li><strong>Custom CLI ใน skill</strong> ให้ agent เรียก CLI และ driver ตัวเดิมซ้ำทุกครั้ง ประหยัด token และ<strong>เทสได้</strong></li>
+  <li><strong>Formal verification</strong> ใช้ TLA+ ทำ model checking ของ user flow หลัก เช่น notification ข้ามหลายอุปกรณ์ และใช้ Lean พิสูจน์ว่าไลบรารี virtualization ที่เขียนเองไม่มีปัญหา flicker หรือ jitter เจอบั๊กไปหลายตัวแล้ว แต่ "certainly not a silver bullet"</li>
+  <li><strong>Property-based testing สำหรับ UI</strong> ใช้ไลบรารี Bombadil เจอบั๊ก UI ไปแล้วหลายตัว</li>
+  <li><strong>Statechart skill</strong> (อยู่ใน plugin ของเธอ) วาด state machine จากมุมของผู้ใช้ ใช้รีวิวคู่กับวิดีโอและภาพหน้าจอ</li>
+</ul>
+<p>token ส่วนใหญ่ของเธอใช้ไปกับ verification (เธอยกตัวอย่าง Cindy ที่ใช้ 70%) เทคนิคพวกนี้ไม่ใช่ของใหม่ แต่เมื่อก่อนแพงเกินไปเพราะเข้าใจ เขียน และดูแลยาก agent ทำให้ถูกลงมาก เธอเรียกช่วงนี้ว่า <strong>"golden age of software testing and verification"</strong></p>
+
+<h3>3.5 ผลลัพธ์ (ตัวเลขที่ทีมรายงานเอง)</h3>
+<div class="grid">
+  <div class="card"><div class="stat">11,000</div>PR ขึ้น production ใน ต.ค. 2026</div>
+  <div class="card"><div class="stat">227</div>คนที่ส่ง PR อย่างน้อย 1 อัน รวมถึงคนที่ไม่ได้มี context มาก</div>
+  <div class="card"><div class="stat">~1/วัน</div>ออก stable version ประมาณวันละครั้ง</div>
+  <div class="card"><div class="stat">≈ 0.5%</div>PR ที่ถูก revert ซึ่ง<em>ลดลง</em>เมื่อเทียบสัดส่วน และแอปเร็วขึ้นกว่าตอนเปิดตัวทั้งตอน startup, typing และ switch chat</div>
+</div>
+<div class="card note"><strong>Caveat:</strong> ตัวเลขทั้งหมดเป็นของที่ทีมรายงานเองบนเวที ไม่ใช่การทดลองควบคุม และไม่ได้แปลว่าทุก repo จะได้ผลแบบนี้</div>
+
+<h3>3.6 Foundations before factories</h3>
+<blockquote><p>"If your inner coding loop produces slop, then automating that loop just produces more slop and you need to throw more and more tokens at the problem."</p></blockquote>
+<p>ลำดับที่เธอแนะนำ: (1) ใส่ lint rule กันไม่ให้ anti-pattern เกิดใหม่ (2) เก็บกวาด pattern เก่า (3) ทำ verification ให้แข็ง แล้วค่อยสร้าง outer loop ตัวอย่างของทีมเธอคือ ทุกครั้งที่ออก release จะมี agent project ที่ fuzz แอปทั้งตัวเหมือนผู้ใช้จริง เปิด PR แก้บั๊กที่เจอ แล้ว auto-merge ทำแบบนี้ได้เพราะ codebase ดีพอที่ PR จะออกมาดีโดย default</p>
+
+<!-- ============================================================ -->
+<h2 id="dex">4. 12 กฎโรงงานซอฟต์แวร์ที่ไม่ปล่อย slop: Dex Horthy</h2>
+<p class="src">Dex Horthy (Factory, อดีต CEO/co-founder HumanLayer) · AI Engineer Code Summit 2026 · 12 พ.ย. 2026 · <a href="https://www.youtube.com/watch?v=-NFMsM2y0Vk">วิดีโอ</a> · บทความประกอบ <a href="https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md">Why Software Factories Fail</a></p>
+
+<h3>4.1 บริบท: โรงงานปิดไฟ (lights-off factory)</h3>
+<p>คำว่า "software factory" มีมาตั้งแต่งานประชุม NATO ปี 1968 ซึ่งเป็นงานเดียวกับที่ให้กำเนิดคำว่า "software engineering" โรงงานแบบก่อนมี AI ก็คือวิศวกรรมดีๆ ที่ทำกันมาเป็นสิบปี: tracker → คนเขียน → PR → CI → review → deploy → monitoring → feedback</p>
+<p>AI เปลี่ยนแค่กล่องเดียว คือจาก "คนเขียน" เป็น "agent เขียน" และจากเป็นวันเหลือเป็นนาที คอขวดเลยย้ายไปอยู่ที่ review ทีมต่างๆ จึงเอา AI มารีวิว เอา agent มาเทส แล้วส่ง incident กับ feedback เข้าโรงงานตรงๆ สุดทางคือ <strong>lights-off</strong> ที่ตัดขั้นตอนคนอ่านโค้ดทิ้งไปเลย</p>
+<div class="card note"><strong>เรื่องจริงของทีม Dex:</strong> ก.ค. 2025 ทีมเขาเปลี่ยนเป็น lights-off เต็มตัว คนอ่านแค่ spec กับ ticket งานเล็กและกลางให้ background agent ทำทั้งหมด สุดท้ายเจอบั๊กที่ agent แก้ไม่ได้ ต้องกลับไปขุดโค้ดที่ไม่ได้อ่านมา 3 เดือน ระหว่างนั้นเว็บล่มและลูกค้าโมโห พอเกิดครั้งที่สามในเดือน พ.ย. ทีมตัดสินใจเขียนใหม่ co-founder ใช้เวลา 2 สัปดาห์เต็มไล่แก้ pattern ด้วยมือ</div>
+
+<h3>4.2 กฎ 12 ข้อ</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-12">
+<table class="num">
+  <caption id="cap-12">12 Rules for a Software Factory That Doesn't Ship Slop</caption>
+  <thead><tr><th>#</th><th>กฎ</th><th>ความหมายและวิธีทำ</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><strong>Loops = Forward Pressure + Backpressure</strong></td><td>แรงดันขาเข้าคือสิ่งที่ทำให้งานเริ่มเองได้ เช่น incident ตอนตีสามถูกส่งเข้าโรงงาน พอตื่นมาจะเจอ PR ที่น่าจะแก้ได้แล้ว แรงต้านขาออกคือด่านที่งานต้องผ่านก่อนถึงคน ได้แก่ AI review, เทส, lint และ formal verification เป้าหมายคือให้ agent ไต่ไปหาผลที่ดีขึ้นเองได้ และให้คนเหลือแค่เรื่องที่ต้องคิดจริงๆ</td></tr>
+    <tr><td>2</td><td><strong>Know your enemy</strong></td><td>ถ้าไม่มีคนคุม โมเดลจะไม่ดูแลหรือยกระดับคุณภาพ codebase ในระยะยาว ถ้ามีคนสั่งให้ refactor มันทำได้ดี แต่คนสั่งต้องรู้ว่าในโค้ดมีอะไรและอยากให้เป็นแบบไหน ทีมจึงต้องเข้าใจระบบของตัวเองอยู่เสมอ</td></tr>
+    <tr><td>3</td><td><strong>Plan before you build</strong></td><td>"30 minutes up front saves hours during review" แผนมี 4 ชั้น (ดู 4.3) ประมาณ 40% ของงานสั่งรอบเดียวก็จบ งานกลางทำแผนเดียว งานใหญ่ทำครบทุกชั้น</td></tr>
+    <tr><td>4</td><td><strong>Don't over-plan, seek leverage</strong></td><td><code>expected pain = P(ต้องแก้) × แก้แล้วเจ็บแค่ไหน</code> Dex กะคร่าวๆ ว่า prompt 2 ประโยคมีโอกาสต้องแก้ราว 50% spec ละเอียด 5 ชม. ราว 10% และเขียนเอง 20 ชม. เกือบ 0% ตัวอย่างคือสีปุ่มปล่อย AI เลือกได้ แต่ schema ฐานข้อมูลต้องคุยให้ชัดก่อน</td></tr>
+    <tr><td>5</td><td><strong>Align visually</strong></td><td>ให้ AI ตอบเป็น mockup ตาราง หรือกราฟ แทนกำแพงตัวหนังสือ (Dex ทำ skill ชื่อ "Show Me") เหตุผลของเขาคือมนุษย์วิ่งหนีสัตว์ร้ายมาเป็นล้านปี แต่เพิ่งอ่านหนังสือมาราว 5,000 ปี</td></tr>
+    <tr><td>6</td><td><strong>Help agents test their work</strong></td><td>ให้ agent แคปจอ เปิดเบราว์เซอร์ อัดวิดีโอ และยิง cURL ได้ ถ้าเป็นแอปมือถือต้องให้มันบิลด์ รัน และกดลองเองได้ ไม่ใช่แค่มาบอกว่า "เทสผ่านแล้วครับ"</td></tr>
+    <tr><td>7</td><td><strong>Fight slop with deterministic tools</strong></td><td>คำสั่งในไฟล์ข้อความ agent ลืมได้ แต่ lint error เลี่ยงไม่ได้ มีชุดกฎสำเร็จรูปแล้ว เช่น anti-slop ของ Dillon Mulroy, ESLint plugin ของ Factory และกฎของ SlopCodeBench</td></tr>
+    <tr><td>8</td><td><strong>Slop is a tool</strong></td><td>ไม่จำเป็นต้องทำทุกบรรทัดให้สมบูรณ์ vibe coding, prototype และ side project ซ่อนไว้หลัง feature flag ได้ ถ้าไม่มีใครใช้ก็ทิ้ง</td></tr>
+    <tr><td>9</td><td><strong>Let models experiment</strong></td><td>ต่อ agent เข้ากับ feature flag (PostHog, Statsig, LaunchDarkly) ให้ลองหลายแบบแล้วดูจากข้อมูลจริงว่าแบบไหนดีกว่า</td></tr>
+    <tr><td>10</td><td><strong>Compound over time</strong></td><td>Eval ทุกอย่างและเรียนจาก session เก่า agent พลาดเรื่องไหน ให้เก็บเป็นเทสหรือกฎ รอบหน้าจะได้ไม่พลาดซ้ำ</td></tr>
+    <tr><td>11</td><td><strong>Unify your forge</strong></td><td>โค้ดย้ายจาก patch ทาง email มารวมอยู่ใน GitHub แล้ว แต่แผนและการตัดสินใจยังกระจายอยู่ใน Slack, Notion และ Docs ควรเก็บการตัดสินใจไว้ข้างโค้ด ทั้งคนและ agent จะได้รู้ว่าทำไมมันถึงเป็นแบบนี้</td></tr>
+    <tr><td>12</td><td><strong>You can't buy everything</strong></td><td>VM, sandbox, harness (ของสำเร็จรูป หรือของเล็กอย่าง OpenCode และ Pi ที่แต่งเองได้) และ control plane ซื้อได้ แต่<strong>การ verify ว่าระบบของเราถูก ไม่มีใครขายให้</strong> "Software Factory isn't a black box you can just buy"</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>4.3 การวางแผน 4 ชั้น (จาก Why Software Factories Fail)</h3>
+<ol>
+  <li><strong>Product review:</strong> ปัญหาของผู้ใช้คืออะไร (ใช้ภาษาของผู้ใช้) และวัดยังไงว่าคุ้ม ใช้ HTML mockup แทนการบรรยาย เพราะ "A rough HTML mockup settles an argument that three paragraphs would only prolong."</li>
+  <li><strong>System architecture:</strong> service, endpoint, schema, queue และ store คุยกันยังไง ใช้ sequence diagram, contract shape และ SQL</li>
+  <li><strong>Program design</strong> (ชั้นที่ Dex บอกว่า "criminally underemphasized"): ลงไปถึงหน้าตาของโค้ด คือ type, signature, call-stack tree แบบ diff และ file-tree diff ทุกเรื่องที่ไม่ตัดสินตอนนี้จะไปถูกตัดสินตอน review ซึ่งเป็น "the most expensive possible time to change your mind"</li>
+  <li><strong>Vertical slices / tracer bullets:</strong> โมเดลชอบวางแผนเป็นชั้นตามลำดับ stack (DB → service → API → UI) ซึ่งกว่าจะได้กดลองจริงก็หลายพันบรรทัดแล้ว ให้ทำบางๆ ให้ครบทุกชั้นก่อน (API ที่คืน mock → UI → ต่อ service → DB) แล้วรีวิวทีละ 100–200 บรรทัด</li>
+</ol>
+<p><strong>คำแนะนำปิดท้ายของ Dex:</strong> (1) เรียนรู้ข้อจำกัดของโมเดลให้ดี (2) ปรับระบบให้เหมาะกับข้อจำกัดนั้น (3) หา leverage (4) <strong>"Read the dang code."</strong> เขาเสนอให้ยอมรับข้อจำกัดแล้ววิ่งเร็วขึ้น 2–3× แบบปลอดภัย แทนการไล่ 10–100× แล้วหลอกตัวเองว่าคุณภาพไม่สำคัญ</p>
+<blockquote><p>"You don't have too many PRs. You have too many bad PRs."</p></blockquote>
+
+<!-- ============================================================ -->
+<h2 id="manifesto">5. No AI Slop: A Manifesto</h2>
+<p class="src">เขียนโดยผู้พูดและผู้ร่วมงาน AIE Code Summit 2026 เลียนแบบ Agile Manifesto (2001) · <a href="https://slopmanifesto.com">slopmanifesto.com</a> · มีผู้ลงชื่อแล้ว 1,068 คน (รวม Dex Horthy, Lauren Tan, Kent C. Dodds และ swyx)</p>
+
+<h3>5.1 คุณค่า 5 ข้อ</h3>
+<div class="grid">
+  <div class="card"><strong>Outcomes</strong> มากกว่า output</div>
+  <div class="card"><strong>Understanding</strong> มากกว่าความเร็ว</div>
+  <div class="card"><strong>ความคิดของเราเอง</strong> มากกว่าดราฟต์แรกของโมเดล</div>
+  <div class="card"><strong>งานที่ดีขึ้น</strong> มากกว่างานที่ง่ายขึ้น</div>
+  <div class="card"><strong>แก้ที่ระบบ</strong> มากกว่าแปะแก้ output ทีละชิ้น</div>
+</div>
+
+<details open>
+  <summary>We believe: ความเชื่อ 9 ข้อ</summary>
+  <ol>
+    <li>AI เป็นเครื่องมือที่มีประโยชน์ที่สุดที่เราเคยใช้ แต่ agent ฝูงเดียวผลิตงานในหนึ่งวันได้มากกว่าที่คนคนหนึ่งจะรีวิวได้ทั้งชีวิต</li>
+    <li>Slop คือการลงแรงผลิตน้อยกว่าแรงที่เราขอให้คนรับใช้เพื่อเข้าใจ</li>
+    <li>การใช้ AI ไม่ได้ทำให้เป็น slop เสมอไป slop เกิดตอนที่เราส่ง output ต่อไปโดยไม่รับผิดชอบคุณภาพหรือประสบการณ์ของคนอ่าน</li>
+    <li>AI แทน judgment ของคนไม่ได้ มันทำได้แค่ขยาย judgment ของเรา (หรือขยายการไม่มี judgment)</li>
+    <li>Slop ไม่สมมาตร ต้นทุนผลิต PR พันบรรทัดใกล้ศูนย์ แต่ต้นทุนรีวิวคงที่</li>
+    <li>ในโค้ด slop งอกขึ้นตั้งแต่ก่อนมี AI ทุกครั้งที่เราอ้อมปัญหาแทนการแก้ให้ถูก มันมาจากเครื่องมือที่เอียงไปทาง<em>เพิ่ม</em>มากกว่า<em>ลด</em></li>
+    <li>slop จำนวนมากมาจากแรงกดดัน บริษัทกดดันให้คนทำเกินขีดที่มนุษย์ทำได้</li>
+    <li>Slop ทบต้น ยิ่งมีมากใน knowledge base, แชท และโค้ด agent ตัวถัดไปก็ยิ่งอ่านและลอกต่อ</li>
+    <li>ยิ่ง slop เยอะในทีม เรายิ่งหมดแรงสู้ การสื่อสารและคุณภาพแย่ลงตามเวลา</li>
+  </ol>
+</details>
+
+<details open>
+  <summary>We resolve: ข้อตกลง 12 ข้อ</summary>
+  <ol>
+    <li>เวลาและความสนใจของคนมีค่ามาก จึงต้องใช้อย่างฉลาด</li>
+    <li>เราสู้กับ slop เพราะ AI ควรทำให้งาน<em>ดีขึ้น</em> ไม่ใช่แค่<em>ง่ายขึ้น</em></li>
+    <li>ออกแบบระบบ เครื่องมือ และผลิตภัณฑ์ให้ดึงเจตนาของคนออกมาได้ง่ายและให้คนเข้าใจได้เร็ว</li>
+    <li>คิดเองเมื่อทำงานกับโมเดล สำรวจ resource, โค้ด และ prior art ให้เข้าใจปัญหาจริงก่อนเริ่มงาน</li>
+    <li>เราเป็นเจ้าของเจตนา รสนิยม และผลที่ตามมาของสิ่งที่ส่งออกไป ไม่ว่า AI จะช่วยมากแค่ไหน</li>
+    <li>ถ้า agent เขียนสิ่งที่เรากำลังส่ง ให้บอกตรงๆ และเช็คส่วนสำคัญก่อนส่ง</li>
+    <li>ถ้ามีคนส่ง slop มาให้ ให้บอกเขาดีๆ และขอให้รีวิวก่อน เพราะพวกเราส่วนใหญ่ก็เคยต้องได้รับคำเตือนแบบนี้</li>
+    <li><strong>การรีวิว<em>อะไรสักอย่าง</em>มีค่าเสมอ</strong> วันหนึ่งเราอาจเลิกอ่านโค้ดส่วนใหญ่ แต่ยังต้องรีวิวแผน ดีไซน์ หรือผลลัพธ์ ไม่อย่างนั้นจะได้ของเหมือนคนอื่นทุกคน</li>
+    <li>Agent review, linter และ verifier มีประโยชน์แต่ยังไม่พอ ตอนนี้ยังต้องรีวิว output อย่างน้อยบางส่วน จะรีวิวมากแค่ไหนขึ้นกับว่าเดิมพันสูงแค่ไหน</li>
+    <li>สิ่งที่ส่งออกไป ใครใช้ และช่วยเขาได้แค่ไหน สำคัญ<strong>กว่ามาก</strong>เมื่อเทียบกับจำนวนบรรทัด PR ที่ merge token ที่ใช้ หรือจำนวน agent ที่รันพร้อมกัน</li>
+    <li>output ที่ไม่ได้รีวิวไม่ได้แย่เสมอไป one-shot และ vibe coding เป็นเครื่องมือที่ให้ leverage สูง slop จะแย่ก็ต่อเมื่อมันทำลายผลลัพธ์ที่เราต้องการ คือผลิตภัณฑ์ที่มีประโยชน์ ระบบที่ดูแลได้ และเวลาของทีม</li>
+    <li><strong>ถ้าความผิดพลาดเดิมเกิดสองครั้ง ให้แก้ที่ระบบและ guardrail</strong> อะไรที่ linter, type checker หรือการเช็คอัตโนมัติจับได้ ให้มันจับ</li>
+  </ol>
+  <p><em>And finally:</em> ยังไม่มีใครหาคำตอบได้ครบ ทุกคนกำลังเรียนใหม่ว่าจะยอมรับอะไรและไม่ยอมรับอะไร และไม่มีคำตอบเดียวที่ถูก</p>
+</details>
+
+<p>ปิดทอล์ก Dex สรุปทั้งหมดด้วยประโยคเดียว: <strong>"give a shit"</strong> หรือก็คือ แคร์งานที่ตัวเองทำ</p>
+
+<!-- ============================================================ -->
+<h2 id="research">6. Research เพิ่มเติม</h2>
+
+<h3>6.1 "No More Slop": swyx (AI Engineer Code Summit, พ.ย. 2025)</h3>
+<p class="src"><a href="https://www.youtube.com/watch?v=IoiHI7p12Ao">วิดีโอ</a> · ทอล์กที่ประกาศ "war on slop" เมื่อปีก่อน และเป็นต้นทางของ manifesto (มีลิงก์อยู่ใน resources ของ manifesto)</p>
+<ul>
+  <li><strong>Slop เป็นคุณสมบัติของผลงาน ไม่ใช่ป้ายติดผู้ผลิต</strong> คนก็ผลิต slop ได้ ตัวตัดสินคือ judgment ตอนสร้างและตอนคัดเลือก</li>
+  <li><strong>Generation ถูกลง แต่ judgment ยังแพง</strong> ต้นทุนการผลิต token ลดลงเร็วมาก ทำให้ช่องว่างระหว่าง "ผลิตง่าย" กับ "ประเมินยาก" ยิ่งกว้างขึ้น</li>
+  <li><strong>"No autonomy without accountability"</strong> swyx วิจารณ์คนที่อวดว่าโมเดลทำงานเองได้ 30–60 ชั่วโมงแต่ไม่บอกว่าโค้ดที่ได้ดีหรือไม่ เพราะระยะเวลาที่รันไม่ได้บอกว่าผลงานมีประโยชน์</li>
+  <li><strong>Semi-async valley of death:</strong> งานยากที่สุดควรให้คนนั่งทำคู่กับเครื่องอย่างใกล้ชิด ส่วนงานทั่วไปค่อยปล่อยเป็น async</li>
+  <li><strong>ใช้ AI ช่วยให้คนเข้าใจโค้ด</strong> ไม่ใช่แค่ช่วยแก้โค้ด (เขายกตัวอย่าง Codemaps) ใช้ computer use ทำ AI testing และใช้ subagent กัน context rot</li>
+  <li><strong>"Humans design clear module boundaries, AI writes the code between them"</strong> (หลักที่ swyx อ้างว่าเป็นของ Greg Brockman)</li>
+  <li>ปิดด้วย call-and-response ว่า <strong>"No more slop!"</strong> เมื่อเจอแรงกดดันสามแบบ คือ หัวหน้าที่อยากได้จำนวนบรรทัดเยอะๆ, release ที่ยังเทสไม่พอ และ algorithm ที่ให้รางวัล engagement bait</li>
+</ul>
+
+<h3>6.2 Ghostty AI Usage Policy: ตัวอย่างนโยบายของ open source</h3>
+<ul>
+  <li>ต้อง <strong>disclose การใช้ AI ทุกรูปแบบ</strong> บอกชื่อเครื่องมือและบอกว่าใช้มากแค่ไหน</li>
+  <li><strong>คนที่ส่งต้องเข้าใจโค้ดทั้งหมด</strong> ถ้าอธิบายไม่ได้ว่าโค้ดทำอะไรและเชื่อมกับระบบยังไงโดยไม่พึ่ง AI ก็ห้ามส่ง</li>
+  <li>issue และ discussion ใช้ AI ได้ แต่คนต้องรีวิว<strong>และแก้</strong>ก่อนส่ง ("AI is very good at being overly verbose")</li>
+  <li>คนที่ส่ง slop ชัดๆ จะถูกใส่ใน public denouncement list ซึ่งบล็อกการส่งงานในอนาคต</li>
+  <li>นโยบายนี้ไม่ได้ต่อต้าน AI ตัว Ghostty เองก็เขียนโดยมี AI ช่วยเยอะ "It's the people, not the tools, that are the problem."</li>
+</ul>
+
+<h3>6.3 เครื่องมือ deterministic ที่ใช้ได้เลย</h3>
+<ul>
+  <li><strong><a href="https://github.com/dmmulroy/anti-slop">dmmulroy/anti-slop</a></strong> คือชุด Oxlint rule ที่ปฏิเสธ pattern แบบ "low-evidence / low-signal" ใน TS/JS ตัวอย่างกฎ: <code>no-chained-type-assertions</code>, <code>require-safety-comment-for-type-assertion</code>, <code>no-widen-then-assert</code>, <code>no-unknown-returns</code>, <code>no-module-mocking</code>, <code>no-unsafe-dictionary-type</code> ตั้งใจให้ <em>vendor</em> คือก๊อปเข้า repo แล้วแก้ให้เข้ากับทีม ตอนนี้ README แนะนำให้ใช้ <a href="https://github.com/cloudflare/oxlint-config">cloudflare/oxlint-config</a> แทน เพราะรับกฎส่วนใหญ่ไปแล้ว</li>
+  <li><strong>Benchmark ที่เริ่มวัด maintainability:</strong> Frontier Code (Cognition) หักคะแนนเทสที่ไม่ fail บนโค้ดก่อน patch (แนวเดียวกับ mutation testing) และใช้ judge ตรวจกฎคุณภาพ, SWE-Marathon มีงานยาว ~400 ชม. ที่ให้ reward แบบทบต้น, DeepSWE ใช้งานที่ไม่เคยมีในโลกจริงเพื่อกัน contamination</li>
+  <li><strong>ในเครื่องนี้มี <code>~/Projects/pi-no-slop</code></strong> เป็น Pi extension ที่ทำ quality gate ตามแนวคิดเดียวกัน ตัวที่เขียนงานขอ verify ได้ แต่อนุมัติการเปลี่ยน acceptance เองไม่ได้ ถ้าหลักฐานเก่าจะขึ้นสถานะ <code>STALE</code> และต้องมีหลักฐานจริงจึงจะได้ <code>VERIFIED</code></li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="synthesis">7. สังเคราะห์: จุดร่วม / จุดต่าง</h2>
+<div class="card opinion"><strong>ส่วนนี้เป็นการวิเคราะห์ของผู้สรุป</strong> ไม่ได้ยกมาจากต้นทางตรงๆ</div>
+
+<h3>จุดร่วมของทุกแหล่ง</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-labelledby="cap-common">
+<table>
+  <caption id="cap-common">หลักการที่ทุกแหล่งพูดตรงกัน</caption>
+  <thead><tr><th>หลักการ</th><th>Lauren</th><th>Dex / Manifesto</th><th>swyx / Ghostty</th></tr></thead>
+  <tbody>
+    <tr><td>Deterministic &gt; prose</td><td>พีระมิด, แบน API, lint error ที่ชี้ต้นเหตุ</td><td>กฎ 7, resolution 12</td><td>-</td></tr>
+    <tr><td>หลักฐาน &gt; คำบอกเล่า</td><td>รีวิว video/screenshot/TLA+</td><td>กฎ 6</td><td>AI testing ด้วย computer use</td></tr>
+    <tr><td>Codebase / context คือ input</td><td>สวน + วัชพืช</td><td>belief 8 (slop ทบต้น), กฎ 11</td><td>กัน context rot</td></tr>
+    <tr><td>รากฐานก่อน automation</td><td>Foundations before factories</td><td>เรื่องโรงงานปิดไฟที่พัง</td><td>No autonomy without accountability</td></tr>
+    <tr><td>คนเป็นเจ้าของเจตนา</td><td>ทำให้ agent เข้าใจ intent (formal spec)</td><td>resolution 4–6, กฎ 3</td><td>คนต้องเข้าใจโค้ดทั้งหมด (Ghostty)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>จุดที่ดูเหมือนขัดกัน: ต้องอ่านโค้ดหรือไม่?</h3>
+<p><strong>Lauren:</strong> ทำ foundation ให้ดีจนแทบไม่เหลืออะไรให้รีวิว แล้วให้ agent auto-merge product code ส่วนใหญ่ได้<br>
+<strong>Dex:</strong> lights-off ใช้ไม่ได้ เพราะข้อจำกัดอยู่ที่วิธีเทรนโมเดล "read the dang code"</p>
+<p>สองฝั่งนี้ไปด้วยกันได้ถ้ามองว่า Lauren <em>ไม่ได้</em>ปิดไฟแบบที่ Dex พูดถึง ทีมเธอย้ายงานของคนจากการอ่าน diff ทุกบรรทัดไปเป็น (1) ออกแบบ framework, API และข้อจำกัด (2) เขียนกฎทุกครั้งที่ต้องแก้ agent (3) รีวิวหลักฐาน คนยังคุมเพดานคุณภาพอยู่ผ่าน Dune และ lint rule แค่ไม่ได้คุมผ่านการอ่าน PR สิ่งนี้ตรงกับ manifesto ข้อ 8 ที่ว่าต้องรีวิว<em>อะไรสักอย่าง</em>เสมอ (แผน ดีไซน์ หรือผลลัพธ์) ส่วนโรงงานปิดไฟที่ Dex เตือนคือการไม่ดูอะไรเลยและหวังว่าโมเดลจะดูแลคุณภาพเอง ซึ่ง SlopCodeBench บอกว่ายังทำไม่ได้</p>
+<p>อีกเรื่องที่ต้องระวังคือ ตัวเลขของ Lauren มาจากทีมที่สร้าง framework เองและใช้เวลาลงทุนราว 6 เดือน ทีมที่ไม่มีรากฐานแบบนี้ไม่ควรเอาไปเป็นเป้าหมายระยะสั้น</p>
+
+<!-- ============================================================ -->
+<h2 id="checklist">8. Checklist ใช้ได้เลย</h2>
+
+<h3>เมื่อต้องแก้ agent</h3>
+<ul class="check">
+  <li>ก่อนเพิ่มบรรทัดใน AGENTS.md ให้ถามก่อนว่า <strong>"เรื่องนี้เขียนเป็นโค้ดได้มั้ย?"</strong> เช่น lint, type, test หรือ API ที่ใช้ผิดไม่ได้</li>
+  <li>ถ้า agent ทำผิดแบบเดิมครั้งที่สอง ให้แก้ที่ระบบ อย่าแก้แค่ output</li>
+  <li>API ที่ต้องใช้ความละเอียดอ่อนถึงจะใช้ถูก ให้แบนใน product code แล้วห่อเป็น API ที่ปลอดภัยกว่า</li>
+  <li>ใช้โครงสร้างโฟลเดอร์สื่อ context และบังคับด้วย dependency/import rule</li>
+  <li>เขียน error message ของ lint ให้ <strong>บอกวิธีแก้ที่ต้นเหตุ</strong> เพราะคนอ่านคือ agent</li>
+  <li>ห้ามใช้ comment เป็นข้ออ้างสำหรับ quick fix (comment บังคับใช้ไม่ได้)</li>
+  <li>ใส่กฎกันของใหม่ก่อน แล้วค่อยเก็บกวาด pattern เก่า เพื่อไม่ให้ agent ลอกต่อ</li>
+</ul>
+
+<h3>ก่อนเริ่มงาน</h3>
+<ul class="check">
+  <li>ประเมิน <code>P(ต้องแก้) × ความเจ็บ</code> เรื่องที่แก้ง่ายให้ one-shot ได้ ส่วน schema, API contract และ data migration ต้องวางแผนก่อน</li>
+  <li>งานใหญ่ให้ทำครบ product → architecture → program design (type, signature, call tree) → vertical slices</li>
+  <li>ขอ mockup หรือ diagram แทนกำแพงตัวหนังสือ</li>
+  <li>ให้คนที่จะรีวิว PR ดูแผนตั้งแต่ก่อนเขียนโค้ด</li>
+</ul>
+
+<h3>ระหว่างและหลังทำ</h3>
+<ul class="check">
+  <li>ให้ agent รันของจริงได้ (เบราว์เซอร์/CDP, cURL, simulator) และ<strong>แนบหลักฐาน</strong> เช่น ภาพหน้าจอ วิดีโอ หรือผลเทส มากับทุกงาน</li>
+  <li>ทำ feature map ของแอปให้คนกับ agent ใช้คำศัพท์เดียวกัน</li>
+  <li>ใน skill ให้ใช้ CLI หรือ script ที่เทสได้ แทนการให้ agent ด้นสดทุกครั้ง</li>
+  <li>flow ที่เดิมพันสูง ให้พิจารณาใช้ property-based test หรือ model checking (TLA+)</li>
+  <li>รีวิวทีละ 100–200 บรรทัดระหว่างทาง ดีกว่าไปเจอ PR 2,000 บรรทัดตอนจบ</li>
+</ul>
+
+<h3>ก่อนส่ง</h3>
+<ul class="check">
+  <li>ถามตัวเองว่า <strong>"คนรับต้องเหนื่อยกว่าเรามั้ย?"</strong></li>
+  <li>บอกตรงๆ ว่าส่วนไหน agent เขียน และเช็คส่วนสำคัญเองแล้ว</li>
+  <li>อธิบายได้โดยไม่ต้องพึ่ง AI ว่าการเปลี่ยนนี้ทำอะไรและกระทบอะไร</li>
+  <li>วัดผลจากสิ่งที่ส่งถึงผู้ใช้ ไม่ใช่จาก PR, บรรทัด หรือ token</li>
+</ul>
+
+<div class="card opinion">
+  <strong>สำหรับ repo นี้ (spksoft-stack: skills, agents, prompts):</strong> skill และ prompt คือชั้น prose ที่อยู่ล่างสุดของพีระมิด ถ้ากฎข้อไหนเช็คด้วย script, lint หรือ test ได้ ควรใส่เป็น script ที่เทสได้ใน skill (แบบ custom CLI ของ Lauren) แทนการเขียนเป็นข้อความยาวๆ แล้วเก็บ AGENTS.md ไว้เฉพาะเรื่องที่ต้องใช้ judgment จริงๆ
+</div>
+
+<!-- ============================================================ -->
+<h2 id="sources">9. แหล่งอ้างอิง</h2>
+<h3>ต้นทางหลัก</h3>
+<ul>
+  <li>Lauren Tan, <em>All Code Is Slop (Except Mine)</em>, AI Engineer CODE 2026: <a href="https://www.youtube.com/watch?v=O_zcc6Xl12g">วิดีโอ</a> · <a href="https://ai.engineer/code/2026/talks/lauren-tan">reading edition + transcript</a></li>
+  <li>Dex Horthy, <em>12 Rules for a Software Factory That Doesn't Ship Slop</em>, AI Engineer Code Summit 2026: <a href="https://www.youtube.com/watch?v=-NFMsM2y0Vk">วิดีโอ</a></li>
+  <li>Dex Horthy, <a href="https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md"><em>Why Software Factories Fail</em></a></li>
+  <li><a href="https://slopmanifesto.com">No AI Slop: A Manifesto</a> · <a href="https://gist.github.com/dexhorthy/4cc96f01be5b1208519e75dad250a948">ลงชื่อ</a></li>
+  <li>Orlanski et al., <a href="https://arxiv.org/abs/2603.24755">SlopCodeBench (arXiv 2603.24755)</a> · <a href="https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/benchmarking-new-models-on-slop-code-bench.md">SlopCodeBench update ต.ค. 2026</a></li>
+</ul>
+<h3>Research เพิ่ม</h3>
+<ul>
+  <li>swyx, <em>No More Slop</em>, AI Engineer Code 2025: <a href="https://www.youtube.com/watch?v=IoiHI7p12Ao">วิดีโอ</a> · <a href="https://ai.engineer/talks/IoiHI7p12Ao-no-more-slop-swyx">สรุปทอล์ก</a></li>
+  <li><a href="https://github.com/ghostty-org/ghostty/blob/main/AI_POLICY.md">Ghostty AI Usage Policy</a></li>
+  <li><a href="https://github.com/dmmulroy/anti-slop">dmmulroy/anti-slop</a> · <a href="https://github.com/cloudflare/oxlint-config">cloudflare/oxlint-config</a></li>
+  <li><a href="https://www.faros.ai/research/ai-acceleration-whiplash">Faros AI: AI acceleration whiplash</a></li>
+  <li><a href="https://tej.as/blog/please-stop-the-slop">Tejas Kumar: Please stop the slop</a> · <a href="https://www.arthropod.software/p/vibe-coding-our-way-to-disaster">Jake Nations: Vibe Coding Our Way to Disaster</a></li>
+</ul>
+<h3>ไฟล์ในเครื่อง (spksoftcom-media)</h3>
+<ul>
+  <li><code>src/videos/ai-code-slop/</code>: คลิปสั้นทอล์ก Lauren (<code>sources.md</code> มี timestamp ทุกประโยค)</li>
+  <li><code>src/videos/slop-factory-rules/</code>: คลิปสั้น 12 กฎ</li>
+  <li><code>src/videos/slop-factory-deep-dive/</code>: ฉบับเต็ม 14:47 นาที (ตัวอย่างแอปร้านกาแฟสมมุติ)</li>
+</ul>
+
+<footer>
+  ตัวเลขทั้งหมดมาจากผู้พูดหรือผู้เขียนแต่ละแหล่ง ไม่ได้ผ่านการ audit อิสระ ตัวเลขของ Grok Bot เป็นตัวเลขที่ทีมรายงานเอง ส่วนตัวเลขโอกาสต้องแก้งาน (50/10/0%) ในกฎข้อ 4 เป็นตัวเลขกะของ Dex · อ่านต้นทางเมื่อ 26 พ.ย. 2026
+</footer>
+
+</main>
+</body>
+</html>

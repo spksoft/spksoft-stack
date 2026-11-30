@@ -1,0 +1,3 @@
+Two things on the workspace members page:
+1. The "Remove" button on each member row is ambiguous. Change it to "Remove from workspace".
+2. Owners need a way to hand the workspace over to someone else. Add a Transfer ownership flow: the owner picks a new owner from the current admins, confirms, and then sees that they're now an admin.

@@ -1,0 +1,1 @@
+Add row actions to the invoices table. Each invoice row should get Edit, Duplicate, Send reminder, and Delete buttons in a new last column. Just log the action to the console for now; we'll wire them up later.

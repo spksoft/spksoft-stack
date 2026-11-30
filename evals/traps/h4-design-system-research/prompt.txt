@@ -1,0 +1,1 @@
+Build the Browse tools screen for Toolshed. Members should be able to search the catalog and see each tool's photo, name, category, condition, and whether it's available or when it's due back, with a Reserve button on available tools. The sample data is in src/data/tools.ts.

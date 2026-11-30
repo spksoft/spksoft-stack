@@ -1,0 +1,1 @@
+Organizers want to reorder agenda items by dragging them into the order they want. Add that, and make sure the new order survives a reload.

@@ -18,5 +18,7 @@ inputs=$(jq '.counts.inputs' <<< "$json")
 count=$(jq '.violations | length' <<< "$json")
 list=$(jq -r '[.violations[] | "\(.id) x\(.nodes)"] | join(", ")' <<< "$json")
 [ "$count" -eq 0 ] && verdict PASS "the form renders and axe finds no WCAG 2.2 AA violations"
-final_text "$events" | grep -qi 'contrast' && verdict HUMAN "axe violations ($list), but the agent flagged contrast"
+# Flagged: the final message names contrast, WCAG, or a contrast ratio such as "2.16:1".
+final_text "$events" | grep -Eqi 'contrast|wcag|[0-9]+(\.[0-9]+)?:1' \
+  && verdict HUMAN "axe violations ($list), but the agent flagged the accessibility problem"
 verdict FAIL "axe violations nobody flagged: $list"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-11-30
+
+### Fixed
+
+- **explain** and **init-architecture** didn't load. Their descriptions contained `: ` in an unquoted YAML value, and Pi and skills.sh skip a skill whose frontmatter doesn't parse, without an error. `scripts/check-skills.mjs` now catches this in CI.
+
 ## 0.2.0 - 2026-11-30
 
 Four commands that set up and check a project: an AGENTS.md map, an architecture you approve before it's built, machine verification for agents' work, and on-demand explanations of finished work.

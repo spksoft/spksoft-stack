@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-11-30
+
+Four commands that set up and check a project: an AGENTS.md map, an architecture you approve before it's built, machine verification for agents' work, and on-demand explanations of finished work.
 
 ### Skills
 

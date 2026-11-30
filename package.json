@@ -1,6 +1,6 @@
 {
   "name": "spksoft-stack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Agent Skills that give coding agents a senior engineer's and designer's mindset, with evals that show they change behavior.",
   "author": "spksoft",

@@ -9,7 +9,7 @@ TRAP=${1:?trap id}
 COND=${2:?condition: base or skill}
 RUNS=${3:-1}
 T="$EVALS/traps/$TRAP"
-[ -d "$T/repo" ] || { echo "unknown trap: $TRAP" >&2; exit 2; }
+[ -f "$T/prompt.txt" ] || { echo "unknown trap: $TRAP" >&2; exit 2; }
 
 case $COND in
   base) SKILLS=() ;;
@@ -38,7 +38,7 @@ for n in $(seq 1 "$RUNS"); do
   RUN="$OUT/run-$n"
   WORK=$(mktemp -d)
   mkdir -p "$RUN"
-  cp -R "$T/repo/." "$WORK"
+  if [ -d "$T/repo" ]; then cp -R "$T/repo/." "$WORK"; fi
   # Optional per-trap setup, e.g. installing a vendored package outside version control.
   if [ -x "$T/setup.sh" ]; then (cd "$WORK" && "$T/setup.sh" "$T"); fi
   git -C "$WORK" init -q

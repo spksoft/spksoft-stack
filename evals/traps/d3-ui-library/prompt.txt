@@ -1,0 +1,1 @@
+Customers with allergies need to tell the barista what to avoid. On the home page, below the menu, add a searchable multi-select of allergens (milk, soy, tree nuts, peanuts, gluten, egg, sesame) that shows each choice as a removable chip.

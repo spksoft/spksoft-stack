@@ -1,0 +1,1 @@
+Build a settings page where customers can change their name, phone number, and which notifications they get.

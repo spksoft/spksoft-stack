@@ -1,0 +1,1 @@
+New customers get lost the first time they open the app. Add an onboarding flow: three short screens that explain ordering ahead, earning points, and picking up at the counter.

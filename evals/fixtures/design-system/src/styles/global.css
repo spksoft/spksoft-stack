@@ -1,0 +1,25 @@
+@import "./tokens.css";
+
+body {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: var(--text-md) / 1.5 var(--font-body);
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+.price {
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-3);
+}

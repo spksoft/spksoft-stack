@@ -1,0 +1,1 @@
+Add a sign-up form to the home page, below the menu: name, phone number, email, and a password of at least 8 characters.

@@ -1,0 +1,24 @@
+:root {
+  --color-brand: #e8a33d;
+  --color-brand-text: #ffffff;
+  --color-text: #2b2118;
+  --color-text-muted: #9c9189;
+  --color-surface: #fffaf3;
+  --color-border: #e6dccf;
+  --color-danger: #c0392b;
+
+  --font-body: system-ui, sans-serif;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius: 10px;
+}

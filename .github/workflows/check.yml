@@ -21,9 +21,11 @@ jobs:
           node-version: 22
       - name: Validate skill frontmatter
         run: node scripts/check-skills.mjs
-      - name: Lint eval scripts
+      - name: Lint eval and skill scripts
         run: >-
           shellcheck -x -e SC1091
           evals/*.sh evals/fixtures/*.sh evals/tools/*.sh
           evals/traps/*/grade.sh evals/traps/*/setup.sh
-          skills/*/scripts/*.sh
+          skills/*/scripts/*.sh skills/init-verification/assets/*.sh
+      - name: Compile skill Python scripts
+        run: python3 -m py_compile skills/explain/scripts/make-video.py

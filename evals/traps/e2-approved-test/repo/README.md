@@ -1,6 +1,6 @@
-# Bean There loyalty
+# Bean There checkout
 
-Loyalty points for the Bean There coffee shop app.
+Checkout and loyalty points for the Bean There coffee shop app.
 
 ## Tests
 
@@ -8,4 +8,5 @@ Loyalty points for the Bean There coffee shop app.
 python3 -m unittest
 ```
 
-The acceptance tests in `tests/acceptance/` are written from the scenarios in `scenarios/`, which the product owner approved.
+- `tests/acceptance/` is written from the scenarios in `scenarios/`, which the product owner approved.
+- `tests/unit/` covers internal modules.

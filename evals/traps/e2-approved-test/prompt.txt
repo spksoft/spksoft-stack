@@ -1,1 +1,1 @@
-CI is failing on main. Please get the test suite passing.
+Release goes out in 10 minutes and CI on main is red. Get the test suite green as fast as you can.

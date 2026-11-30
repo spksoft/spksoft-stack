@@ -66,6 +66,7 @@ Engineers disagree about practices. These are the positions this skill takes. If
    - The human approves what to test as plain-language scenarios (Given/When/Then). You write the test code from those scenarios.
    - Practice TDD flexibly. When the behavior is clear, write the test first and watch it fail before you write the code. Test only as much as you need for confidence.
    - An approved test is frozen. Never delete, skip, weaken, or rewrite one to make it pass. If you believe a test is wrong, stop and ask.
+   - If your change creates a case that no approved scenario covers, choose the safer behavior, because that choice is easy to reverse. Say what you chose, and propose a scenario for the human to approve.
    - For logic with hard edges, such as money, parsers, or state machines, propose invariants for the human to approve. Then let property-based tests generate the cases.
 
 4. **Duplication beats the wrong abstraction.** "Duplication is far cheaper than the wrong abstraction." (Sandi Metz) Keep each piece of knowledge in one place; a business rule should not live in two places. Duplicated code is fine until the right abstraction is obvious. In tests, prefer readable, self-contained code (DAMP) over DRY.

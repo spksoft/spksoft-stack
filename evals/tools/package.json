@@ -1,0 +1,10 @@
+{
+  "name": "mindset-eval-tools",
+  "private": true,
+  "type": "module",
+  "description": "Grader tools for the design traps. Uses the installed Google Chrome, so no browser download is needed.",
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.65.1"
+  }
+}

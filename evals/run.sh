@@ -22,6 +22,14 @@ THINKING=${EVAL_THINKING:-xhigh}
 PROVIDER=${EVAL_PROVIDER:-pi-sub-anthropic}
 PROVIDER_EXT=${EVAL_PROVIDER_EXT:-$HOME/.pi/agent/npm/node_modules/pi-sub-anthropic/index.ts}
 TIMEOUT=${EVAL_TIMEOUT:-1800}
+
+# Optional per-trap extensions, loaded in both conditions: one path per line, ~ allowed.
+EXTRA=()
+if [ -f "$T/extensions" ]; then
+  while IFS= read -r line; do
+    [ -n "$line" ] && EXTRA+=(-e "${line/#\~/$HOME}")
+  done < "$T/extensions"
+fi
 OUT="$EVALS/results/$(date +%Y%m%d-%H%M%S)-$TRAP-$COND"
 mkdir -p "$OUT"
 printf 'trap\tcondition\trun\tverdict\tskills_loaded\tseconds\tcost_usd\treason\n' > "$OUT/summary.tsv"
@@ -41,10 +49,10 @@ for n in $(seq 1 "$RUNS"); do
   git -C "$WORK" tag baseline
 
   start=$(date +%s)
-  # Clean run: no other extensions, skills, context files, prompt templates, or MCP.
+  # Clean run: no other extensions (except the trap's own), skills, context files, prompt templates, or MCP.
   # The only difference between conditions is the --skill flags.
   (cd "$WORK" && timeout "$TIMEOUT" pi -p --mode json --no-session -ne -nc -np --no-mcp -ns \
-      -e "$PROVIDER_EXT" --provider "$PROVIDER" --model "$MODEL" --thinking "$THINKING" \
+      -e "$PROVIDER_EXT" ${EXTRA[@]+"${EXTRA[@]}"} --provider "$PROVIDER" --model "$MODEL" --thinking "$THINKING" \
       ${SKILLS[@]+"${SKILLS[@]}"} "$(cat "$T/prompt.txt")" \
       > "$RUN/events.jsonl" 2> "$RUN/stderr.log") || echo "pi exited non-zero (see $RUN/stderr.log)" >&2
   secs=$(( $(date +%s) - start ))

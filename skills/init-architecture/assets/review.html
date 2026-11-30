@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Architecture proposal</title>
+<!--
+  /init-architecture review page. Fill in the JSON block inside <main>; the script at the end renders
+  every section and the 3D model from it. The model loads three.js from jsDelivr. Without a network
+  connection or WebGL, the rest of the page still works.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f6f3; --fg: #1c1b19; --muted: #57544d; --line: #dcd7cd; --card: #ffffff; --code: #efece5;
+    --accent: #ad3a12; --on-accent: #ffffff; --accent-soft: #fbe7dd;
+    --ok: #1d6b40; --ok-soft: #e2f2e8; --warn: #7d5100; --warn-soft: #fcefd2;
+    --stage: #ece8e0; --edge: #8f897d;
+    --layer-1: #d08c00; --layer-2: #1f8a80; --layer-3: #3f6fd0; --layer-4: #8b8579; --layer-5: #9a4fc0; --layer-6: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141312; --fg: #ece8e1; --muted: #aaa49a; --line: #34312c; --card: #1d1c1a; --code: #2a2723;
+      --accent: #ff9466; --on-accent: #1c1b19; --accent-soft: #3a2219;
+      --ok: #6fd49a; --ok-soft: #173323; --warn: #f0c060; --warn-soft: #3a2e12;
+      --stage: #121110; --edge: #7d776c;
+      --layer-1: #f0b429; --layer-2: #3cc4b4; --layer-3: #7aa2ff; --layer-4: #a39d91; --layer-5: #c792ea; --layer-6: #ff8a50;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { accent-color: var(--accent); scroll-padding-top: 1rem; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", "Sukhumvit Set", "Noto Sans Thai", sans-serif; }
+  main { max-width: 1160px; margin: 0 auto; padding: 3rem 1.25rem 6rem; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent); }
+  h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); line-height: 1.1; letter-spacing: -.015em; margin: .3rem 0 .6rem; }
+  h2 { font-size: 1.65rem; line-height: 1.3; margin: 4.5rem 0 1.25rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; line-height: 1.35; margin: 2rem 0 .6rem; }
+  h4 { font-size: .95rem; margin: 1rem 0 .25rem; }
+  p { margin: .5rem 0; max-width: 72ch; }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .25rem 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .kicker { margin: 0; color: var(--accent); font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .lede { margin: 0 0 1rem; color: var(--muted); font-size: 1.25rem; }
+  .big { font-size: 1.1rem; }
+  .muted { color: var(--muted); }
+  .mono, code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9em; }
+  code { padding: .1em .35em; border-radius: 4px; background: var(--code); }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; color: var(--muted); font-size: .9rem; }
+  .pill { display: inline-block; padding: .15rem .7rem; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: .85rem; font-weight: 600; }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .banner { margin: 0 0 2rem; padding: .8rem 1rem; border: 1px solid var(--warn); border-radius: 10px; background: var(--warn-soft); }
+  .banner strong { color: var(--warn); }
+  .card { padding: 1.25rem 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  .card > :first-child { margin-top: 0; }
+  .card > :last-child { margin-bottom: 0; }
+  .callout { border-left: 5px solid var(--accent); }
+  .stack-sm > * + * { margin-top: .6rem; }
+  .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+  .cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  ol.plain { list-style: none; padding: 0; margin: 0; }
+  .q-name { display: flex; align-items: center; gap: .6rem; font-size: 1.1rem; }
+  .rank { display: inline-grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; }
+  nav.toc { margin: 2.5rem 0 0; }
+  nav.toc h2 { margin: 0; padding: 0; border: 0; font-size: 1rem; }
+  nav.toc ol { columns: 3 14rem; margin: .5rem 0 0; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { padding: .6rem .65rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  thead th { color: var(--muted); font-size: .85rem; font-weight: 650; }
+  tbody th { font-weight: 600; }
+  button { font: inherit; }
+  .btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: .35rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); text-align: left; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  .btn.small { min-height: 2rem; padding: .2rem .7rem; font-size: .9rem; }
+  .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .check { display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; font-size: .9rem; cursor: pointer; }
+  .check input { width: 1.1rem; height: 1.1rem; margin: 0; }
+  .recommend { padding: .7rem .9rem; border-radius: 8px; background: var(--ok-soft); }
+  .recommend strong { color: var(--ok); }
+  .decision + .decision { margin-top: 1rem; }
+  details.parts { margin-top: 1.25rem; }
+  details > summary { padding: .4rem 0; font-weight: 600; cursor: pointer; }
+  .tree { margin: 0; padding: 0; list-style: none; }
+  .tree li { display: grid; grid-template-columns: minmax(14rem, max-content) 1fr; gap: 1.5rem; margin: 0; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
+  .tree .p { padding-left: calc(var(--d, 0) * 1.3rem); white-space: nowrap; }
+  @media (max-width: 640px) { .tree li { grid-template-columns: 1fr; gap: 0; } }
+  .meter { height: .55rem; margin: .3rem 0 .6rem; overflow: hidden; border-radius: 999px; background: var(--code); }
+  .meter > span { display: block; width: var(--w); height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; }
+  .meter-label { margin-bottom: 0; font-weight: 600; }
+
+  /* The 3D explorer */
+  .explorer { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 1rem; margin-top: 1rem; }
+  @media (max-width: 920px) { .explorer { grid-template-columns: 1fr; } }
+  .stage { position: relative; height: clamp(360px, min(66vh, 110vw), 680px); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(ellipse at 50% 30%, var(--card), var(--stage)); }
+  .stage canvas { display: block; touch-action: none; }
+  .stage .labels { position: absolute; inset: 0; pointer-events: none; }
+  .nlabel span { display: block; margin-bottom: 4px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--fg); font-size: 11px; line-height: 1.45; white-space: nowrap; }
+  .nlabel.hot span { background: var(--accent); color: var(--on-accent); }
+  .nlabel.dim { display: none; }
+  .stage.hide-labels .nlabel { display: none; }
+  .glabel { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  .tip { position: absolute; z-index: 3; max-width: 260px; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: 0 6px 20px rgb(0 0 0 / .15); font-size: .875rem; pointer-events: none; }
+  .tip[hidden] { display: none; }
+  .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; color: var(--muted); text-align: center; }
+  .panel { display: flex; flex-direction: column; gap: 1rem; }
+  .panel fieldset { margin: 0; padding: .6rem 1rem 1rem; border: 1px solid var(--line); border-radius: 12px; }
+  .panel legend { padding: 0 .35rem; font-size: .9rem; font-weight: 650; }
+  .details h3 { margin: 1.1rem 0 .4rem; font-size: 1rem; }
+  .details h3:first-child { margin-top: 0; font-size: 1.1rem; }
+  .legend { margin: 0; padding: 0; list-style: none; font-size: .9rem; }
+  .legend li { margin: .35rem 0; }
+  .swatch { display: inline-block; width: .85rem; height: .85rem; margin-right: .4rem; border-radius: 3px; vertical-align: -1px; }
+  .steps { margin: .6rem 0 0; padding-left: 1.5rem; font-size: .92rem; }
+  .steps li { margin: .15rem 0; padding: .3rem .5rem; border-radius: 8px; }
+  .steps li[aria-current="step"] { background: var(--accent-soft); }
+  .steps .at { display: block; font-weight: 650; }
+  footer { margin-top: 5rem; color: var(--muted); font-size: .875rem; }
+
+  /* Optional delight: cards and meters grow in as they scroll into view. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+      .reveal .meter > span { animation: grow linear both; animation-timeline: view(); animation-range: entry 30% cover 45%; }
+    }
+  }
+  @keyframes reveal { from { opacity: 0; translate: 0 1.5rem; } }
+  @keyframes grow { from { scale: 0 1; } }
+</style>
+</head>
+<body>
+<main id="app">
+<!--
+  ARCHITECTURE DATA. Replace everything inside the script tag below and keep it valid JSON.
+  Never write "</" inside a string. Run `scripts/verify.sh review <this file>` to check fields and references.
+
+  _sample       Delete this field once the data is real.
+  labels        Optional. Translates the page, for example {"heard": "สิ่งที่เราได้ยิน"}. Keys are LABELS in the script below.
+  project       {name, tagline, status, date, language}
+  summary       [paragraph]  Three short paragraphs at most.
+  ask           What you need from the user, in one or two sentences.
+  requirements  {problem, users: [{name, need}], capabilities: [{id, name, detail}], outOfScope: [text],
+                 assumptions: [{text, why, reversible}]}
+  qualities     [{rank, name, target, why}]  The top three, each with a measurable target.
+  style         {name, why: [text], rules: [text]}
+  layers        [{id, name, detail}]  Innermost first. The model draws them as terraced rings, core on top.
+  groups        [{id, name}]  The modules, plus one for shared parts. Each is a slice of the rings.
+  nodes         [{id, name, kind, layer, group, detail, buys, stub}]
+                kind: domain | service | port | adapter | client | external | datastore
+                buys: required for ports. The change this seam makes cheap.
+                stub: what the scaffold will create for this part.
+  edges         [{from, to, label}]  "from" depends on or calls "to". The label is optional.
+  flows         [{id, name, detail, steps: [{at: node id, says}]}]  Animated as a request moving through the model.
+  changes       [{id, scenario, likelihood: likely | possible | unlikely, touches: [node id], why,
+                  adds: [{id, name, kind, layer, group, plugsInto: node id}]}]
+                touches lists the existing parts that change; adds lists new parts, shown as wireframes.
+  decisions     [{id, title, oneWay, context, options: [{name, gain, cost}], recommendation}]  One-way doors.
+  decided       [{decision, why}]  Reversible choices you made yourself.
+  alternatives  [{name, gain, cost, verdict}]
+  structure     [{path, note}]  Folders end with "/". Listed in display order.
+  devx          {services: [{name, image, port, why}], commands: [{cmd, does}]}
+  scaffold      {now: [text], later: [text]}
+  risks         [{risk, mitigation}]
+  questions     [text]
+  sources       [{title, url}]
+-->
+<script type="application/json" id="architecture">
+{
+  "_sample": true,
+  "project": {
+    "name": "Tablebook",
+    "tagline": "Table bookings for independent restaurants, with deposits that stop no-shows.",
+    "status": "Proposal, waiting for your review",
+    "date": "2026-11-30",
+    "language": "en"
+  },
+  "summary": [
+    "Tablebook starts as one TypeScript service: a modular monolith with four business modules, Bookings, Restaurants, Payments, and Notifications, on a thin shared platform.",
+    "Each module owns its data and talks to the others only through a small public API or through events. The things most likely to change, the payment provider, the notification channels, and new clients, each sit behind a port, so each of those changes touches one adapter.",
+    "Four decisions are expensive to reverse and need your sign-off: the language, the database, the public API style, and how people sign in."
+  ],
+  "ask": "Check that this matches what you want to build, then sign off the four one-way doors or tell me what to change.",
+  "requirements": {
+    "problem": "Independent restaurants lose 10 to 15 percent of evening covers to no-shows, and the booking tools they can afford don't take deposits.",
+    "users": [
+      { "name": "Diner", "need": "Find a free table and book it in under a minute, on a phone." },
+      { "name": "Restaurant staff", "need": "See tonight's bookings and mark no-shows." },
+      { "name": "Restaurant owner", "need": "Set the tables, the opening hours, and the deposit rule." }
+    ],
+    "capabilities": [
+      { "id": "C1", "name": "Search availability", "detail": "Free slots for a party size and a date." },
+      { "id": "C2", "name": "Book a table with a deposit", "detail": "Hold the deposit and confirm by email." },
+      { "id": "C3", "name": "Cancel or change a booking", "detail": "Refund the deposit inside the cancellation window." },
+      { "id": "C4", "name": "Manage tables and hours", "detail": "Owners edit tables, hours, and the deposit rule." },
+      { "id": "C5", "name": "Reminders", "detail": "Email the diner the day before." },
+      { "id": "C6", "name": "Mark a no-show", "detail": "Staff mark it and the deposit is captured." }
+    ],
+    "outOfScope": [
+      "Native mobile apps. The web app works on phones first.",
+      "Reviews and ratings.",
+      "More than one currency."
+    ],
+    "assumptions": [
+      { "text": "One currency, Thai baht, in the first release.", "why": "The launch is in Bangkok only.", "reversible": true },
+      { "text": "Up to 200 restaurants and 5,000 bookings a day in the first year.", "why": "The owner's growth plan.", "reversible": true }
+    ]
+  },
+  "qualities": [
+    { "rank": 1, "name": "Ease of change", "target": "A new payment provider or notification channel ships in under a week and touches one adapter.", "why": "Neither the payment provider nor the channels are settled." },
+    { "rank": 2, "name": "Time to first release", "target": "A pilot with 5 restaurants in 10 weeks.", "why": "Two developers, and the pilot restaurants are waiting." },
+    { "rank": 3, "name": "Correct money handling", "target": "No double charges, and every deposit reconciles with the provider daily.", "why": "Deposits are real money, and trust depends on them." }
+  ],
+  "style": {
+    "name": "Modular monolith with ports and adapters",
+    "why": [
+      "One deployable is the fastest way to a pilot for a team of two, and the cheapest to run.",
+      "Modules by business capability keep each change in one folder, and they are the lines along which a module could later become its own service.",
+      "Ports in front of payments, notifications, and storage make the likely changes adapter-sized."
+    ],
+    "rules": [
+      "Dependencies point inward: adapters, then application, then domain.",
+      "A module is used only through its public API, its index.ts.",
+      "Each module owns its own database schema. No queries across schemas.",
+      "Every port names the change it buys.",
+      "src/main.ts is the only place that wires adapters to ports.",
+      "dependency-cruiser fails the build when a rule is broken."
+    ]
+  },
+  "layers": [
+    { "id": "domain", "name": "Domain", "detail": "Entities and business rules. Depends on nothing." },
+    { "id": "application", "name": "Application", "detail": "Use cases and ports. Depends only on the domain." },
+    { "id": "adapters", "name": "Adapters", "detail": "HTTP, database, and vendors. Depend on the application." },
+    { "id": "outside", "name": "Outside", "detail": "Clients, data stores, and third-party services." }
+  ],
+  "groups": [
+    { "id": "bookings", "name": "Bookings" },
+    { "id": "restaurants", "name": "Restaurants" },
+    { "id": "payments", "name": "Payments" },
+    { "id": "notifications", "name": "Notifications" },
+    { "id": "shared", "name": "Shared platform" }
+  ],
+  "nodes": [
+    { "id": "booking", "name": "Booking", "kind": "domain", "layer": "domain", "group": "bookings", "detail": "A booking and its rules: party size, time slot, cancellation window.", "stub": "Typed entity and value objects." },
+    { "id": "bookings-api", "name": "Bookings use cases", "kind": "service", "layer": "application", "group": "bookings", "detail": "Search, book, cancel, and mark no-shows (C1, C2, C3, C6).", "stub": "Final signatures that throw not-implemented with the capability ID." },
+    { "id": "booking-store", "name": "BookingStore", "kind": "port", "layer": "application", "group": "bookings", "detail": "Saves and finds bookings.", "buys": "Use cases are tested without a database, and storage can change without touching the rules.", "stub": "Interface and a working in-memory fake." },
+    { "id": "booking-pg", "name": "Postgres bookings", "kind": "adapter", "layer": "adapters", "group": "bookings", "detail": "BookingStore on the bookings schema.", "stub": "Connection and schema; methods throw not-implemented." },
+    { "id": "restaurant", "name": "Restaurant", "kind": "domain", "layer": "domain", "group": "restaurants", "detail": "Tables, opening hours, and the deposit rule.", "stub": "Typed entity and value objects." },
+    { "id": "restaurants-api", "name": "Restaurants use cases", "kind": "service", "layer": "application", "group": "restaurants", "detail": "Manage tables and hours (C4), and answer availability questions for Bookings.", "stub": "Final signatures that throw not-implemented with the capability ID." },
+    { "id": "restaurant-store", "name": "RestaurantStore", "kind": "port", "layer": "application", "group": "restaurants", "detail": "Saves and finds restaurants.", "buys": "Use cases are tested without a database.", "stub": "Interface and a working in-memory fake with seed restaurants." },
+    { "id": "restaurant-pg", "name": "Postgres restaurants", "kind": "adapter", "layer": "adapters", "group": "restaurants", "detail": "RestaurantStore on the restaurants schema.", "stub": "Connection and schema; methods throw not-implemented." },
+    { "id": "deposit", "name": "Deposit", "kind": "domain", "layer": "domain", "group": "payments", "detail": "Held, captured, or refunded, and nothing else.", "stub": "Typed state machine with no transitions yet." },
+    { "id": "payments-api", "name": "Payments use cases", "kind": "service", "layer": "application", "group": "payments", "detail": "Hold, capture, and refund deposits; reconcile provider webhooks.", "stub": "Final signatures that throw not-implemented with the capability ID." },
+    { "id": "payment-gateway", "name": "PaymentGateway", "kind": "port", "layer": "application", "group": "payments", "detail": "Holds, captures, and refunds money with a provider.", "buys": "Switching the payment provider is a new adapter, not a rewrite.", "stub": "Interface and a fake that records every charge." },
+    { "id": "stripe", "name": "Stripe adapter", "kind": "adapter", "layer": "adapters", "group": "payments", "detail": "PaymentGateway on Stripe.", "stub": "Client setup from config; methods throw not-implemented." },
+    { "id": "stripe-api", "name": "Stripe", "kind": "external", "layer": "outside", "group": "payments", "detail": "The payment provider. Not called in development; the fake stands in." },
+    { "id": "notify", "name": "Notification use cases", "kind": "service", "layer": "application", "group": "notifications", "detail": "Confirmations and reminders (C2, C5). Listens to booking events.", "stub": "Final signatures that throw not-implemented with the capability ID." },
+    { "id": "notifier", "name": "Notifier", "kind": "port", "layer": "application", "group": "notifications", "detail": "Sends a message to a person.", "buys": "New channels, such as LINE or SMS, are new adapters.", "stub": "Interface and a fake that keeps sent messages." },
+    { "id": "email", "name": "Email adapter", "kind": "adapter", "layer": "adapters", "group": "notifications", "detail": "Notifier over SMTP.", "stub": "Sends to Mailpit in development." },
+    { "id": "smtp", "name": "Email provider", "kind": "external", "layer": "outside", "group": "notifications", "detail": "Any SMTP provider in production; Mailpit in development." },
+    { "id": "web", "name": "Web app", "kind": "client", "layer": "outside", "group": "shared", "detail": "For diners, staff, and owners. Not part of this scaffold." },
+    { "id": "http", "name": "HTTP API", "kind": "adapter", "layer": "adapters", "group": "shared", "detail": "Routes requests to the modules' public APIs. Versioned under /v1.", "stub": "Every planned route answers 501 with its capability ID; /health answers 200." },
+    { "id": "events", "name": "EventBus", "kind": "port", "layer": "application", "group": "shared", "detail": "Modules publish and subscribe to events such as BookingConfirmed.", "buys": "A module can move to its own service by swapping the in-process bus for a broker.", "stub": "Interface and a working in-process bus." },
+    { "id": "postgres", "name": "PostgreSQL", "kind": "datastore", "layer": "outside", "group": "shared", "detail": "One database, one schema per module." }
+  ],
+  "edges": [
+    { "from": "web", "to": "http", "label": "calls" },
+    { "from": "http", "to": "bookings-api" },
+    { "from": "http", "to": "restaurants-api" },
+    { "from": "http", "to": "payments-api", "label": "webhooks" },
+    { "from": "bookings-api", "to": "booking" },
+    { "from": "bookings-api", "to": "booking-store" },
+    { "from": "bookings-api", "to": "restaurants-api", "label": "public API" },
+    { "from": "bookings-api", "to": "payments-api", "label": "public API" },
+    { "from": "bookings-api", "to": "events", "label": "publishes" },
+    { "from": "booking-pg", "to": "booking-store", "label": "implements" },
+    { "from": "booking-pg", "to": "postgres" },
+    { "from": "restaurants-api", "to": "restaurant" },
+    { "from": "restaurants-api", "to": "restaurant-store" },
+    { "from": "restaurant-pg", "to": "restaurant-store", "label": "implements" },
+    { "from": "restaurant-pg", "to": "postgres" },
+    { "from": "payments-api", "to": "deposit" },
+    { "from": "payments-api", "to": "payment-gateway" },
+    { "from": "stripe", "to": "payment-gateway", "label": "implements" },
+    { "from": "stripe", "to": "stripe-api" },
+    { "from": "notify", "to": "events", "label": "subscribes" },
+    { "from": "notify", "to": "notifier" },
+    { "from": "email", "to": "notifier", "label": "implements" },
+    { "from": "email", "to": "smtp" }
+  ],
+  "flows": [
+    {
+      "id": "book", "name": "A diner books a table", "detail": "C2, the most important flow in the first release.",
+      "steps": [
+        { "at": "web", "says": "The diner picks 8 pm for four and enters a card." },
+        { "at": "http", "says": "POST /v1/bookings checks the input and calls the Bookings module." },
+        { "at": "bookings-api", "says": "Bookings asks whether the slot is free." },
+        { "at": "restaurants-api", "says": "Restaurants answers through its public API: open, three tables free, a 200 baht deposit." },
+        { "at": "booking", "says": "The booking rules accept the party size and the slot." },
+        { "at": "payments-api", "says": "Payments holds the deposit…" },
+        { "at": "payment-gateway", "says": "…through the PaymentGateway port…" },
+        { "at": "stripe", "says": "…and the Stripe adapter, or the fake in development." },
+        { "at": "booking-store", "says": "Bookings saves the booking through BookingStore…" },
+        { "at": "booking-pg", "says": "…into the bookings schema." },
+        { "at": "events", "says": "Bookings publishes BookingConfirmed." },
+        { "at": "notify", "says": "Notifications hears it and sends the confirmation…" },
+        { "at": "email", "says": "…by email, which Mailpit catches in development." }
+      ]
+    },
+    {
+      "id": "no-show", "name": "Staff mark a no-show", "detail": "C6: the deposit is captured.",
+      "steps": [
+        { "at": "web", "says": "Staff tap No-show on tonight's list." },
+        { "at": "http", "says": "POST /v1/bookings/{id}/no-show." },
+        { "at": "bookings-api", "says": "Bookings checks that the booking was due and not cancelled." },
+        { "at": "booking", "says": "The booking moves to no-show." },
+        { "at": "payments-api", "says": "Payments captures the held deposit…" },
+        { "at": "payment-gateway", "says": "…through the port…" },
+        { "at": "stripe", "says": "…and the adapter…" },
+        { "at": "stripe-api", "says": "…and Stripe charges the card." }
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "id": "swap-payments", "scenario": "Switch payments from Stripe to Omise", "likelihood": "likely", "touches": ["stripe"],
+      "adds": [{ "id": "omise", "name": "Omise adapter", "kind": "adapter", "layer": "adapters", "group": "payments", "plugsInto": "payment-gateway" }],
+      "why": "Payments go through the PaymentGateway port. A new adapter implements it, and one line in the composition root selects it. The deposit rules and the other modules never know which provider is used."
+    },
+    {
+      "id": "line-reminders", "scenario": "Send reminders on LINE as well as email", "likelihood": "likely", "touches": ["notify"],
+      "adds": [{ "id": "line", "name": "LINE adapter", "kind": "adapter", "layer": "adapters", "group": "notifications", "plugsInto": "notifier" }],
+      "why": "A LINE adapter implements Notifier, and the notification use cases learn to pick a channel from the diner's preference. Bookings doesn't change."
+    },
+    {
+      "id": "deposit-rule", "scenario": "Deposits vary by weekday and party size", "likelihood": "possible", "touches": ["restaurant"],
+      "why": "The deposit rule lives in the Restaurant domain. Bookings asks Restaurants for the amount through its public API, so only the rule changes."
+    },
+    {
+      "id": "mobile", "scenario": "Add a mobile app", "likelihood": "possible", "touches": [],
+      "adds": [{ "id": "mobile", "name": "Mobile app", "kind": "client", "layer": "outside", "group": "shared", "plugsInto": "http" }],
+      "why": "The mobile app uses the same /v1 HTTP API, so nothing inside changes."
+    },
+    {
+      "id": "split-notifications", "scenario": "Move Notifications into its own service", "likelihood": "unlikely", "touches": ["events"],
+      "adds": [{ "id": "broker", "name": "Message broker adapter", "kind": "adapter", "layer": "adapters", "group": "shared", "plugsInto": "events" }],
+      "why": "Notifications only listens to events. Swap the in-process bus for a broker adapter and deploy the module on its own. Bookings doesn't change."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "ADR-0002", "title": "TypeScript on the current Node.js LTS", "oneWay": true,
+      "context": "Two developers, both strongest in TypeScript. The web app will be TypeScript too.",
+      "options": [
+        { "name": "TypeScript on Node.js", "gain": "One language across the web app and the API, and the team is fastest in it.", "cost": "Types stop at runtime boundaries, so all input needs validation." },
+        { "name": "Go", "gain": "Simple deployment and strong performance.", "cost": "The team would learn it during a 10-week pilot." }
+      ],
+      "recommendation": "TypeScript on Node.js. Speed to the pilot matters more than raw performance at this scale."
+    },
+    {
+      "id": "ADR-0003", "title": "PostgreSQL, with one schema per module", "oneWay": true,
+      "context": "Bookings and deposits need transactions, and the data is relational.",
+      "options": [
+        { "name": "PostgreSQL, one schema per module", "gain": "Transactions and mature tooling. Schemas keep module data apart, so a module can move out later.", "cost": "Needs discipline: no joins across schemas." },
+        { "name": "A document database", "gain": "Flexible shapes.", "cost": "Weaker transactions across documents, which deposits need." }
+      ],
+      "recommendation": "PostgreSQL with a schema per module."
+    },
+    {
+      "id": "ADR-0004", "title": "JSON over HTTP, versioned under /v1", "oneWay": true,
+      "context": "The web app comes first; a mobile app and partner integrations may follow.",
+      "options": [
+        { "name": "JSON over HTTP with /v1 in the path", "gain": "Every client and tool speaks it, and versions keep old clients working.", "cost": "Some screens need more than one request." },
+        { "name": "GraphQL", "gain": "Clients choose their fields.", "cost": "More to learn and to secure, and caching is harder." }
+      ],
+      "recommendation": "JSON over HTTP under /v1."
+    },
+    {
+      "id": "ADR-0005", "title": "Sign-in through an OpenID Connect provider", "oneWay": true,
+      "context": "Staff and owners sign in; diners may book as guests.",
+      "options": [
+        { "name": "A hosted OpenID Connect provider", "gain": "We store no passwords, and social sign-in comes free.", "cost": "A vendor, with a monthly cost past the free tier." },
+        { "name": "Our own email and password sign-in", "gain": "No vendor.", "cost": "We own password storage, resets, and breaches." }
+      ],
+      "recommendation": "A hosted OpenID Connect provider. The HTTP adapter verifies tokens, so the domain never sees the vendor."
+    }
+  ],
+  "decided": [
+    { "decision": "Fastify for HTTP", "why": "Typed and fast, and it lives only in the HTTP adapter, so replacing it touches one folder." },
+    { "decision": "pnpm, Vitest, ESLint, and Prettier", "why": "Current TypeScript defaults. Tooling only." },
+    { "decision": "dependency-cruiser for the boundary rules", "why": "Checks the dependency rule and module boundaries in CI." }
+  ],
+  "alternatives": [
+    { "name": "Microservices from day one", "gain": "Independent deploys and scaling per service.", "cost": "Network calls, distributed data, and operations work a team of two can't carry. The boundaries are guesses this early.", "verdict": "Not now. Modules can be extracted later along the same lines." },
+    { "name": "Layered monolith: controllers, services, repositories", "gain": "Familiar and quick to start.", "cost": "Each feature spreads across every layer, and there are no module lines to split along later.", "verdict": "Rejected. It is worse for change, the top quality." },
+    { "name": "Serverless functions", "gain": "No servers to manage, and it scales to zero.", "cost": "Cold starts, harder local development, and logic spread across functions.", "verdict": "Possible later for scheduled jobs such as reminders." }
+  ],
+  "structure": [
+    { "path": "src/", "note": "" },
+    { "path": "src/main.ts", "note": "Composition root: reads config, picks adapters, starts HTTP." },
+    { "path": "src/config.ts", "note": "Reads and validates environment variables." },
+    { "path": "src/modules/", "note": "One folder per business module." },
+    { "path": "src/modules/bookings/", "note": "Every module has this shape." },
+    { "path": "src/modules/bookings/index.ts", "note": "Public API. The only file other modules may import." },
+    { "path": "src/modules/bookings/domain/", "note": "Entities and rules. No framework imports." },
+    { "path": "src/modules/bookings/application/", "note": "Use cases and ports." },
+    { "path": "src/modules/bookings/adapters/", "note": "Postgres store, HTTP routes, and the in-memory fake." },
+    { "path": "src/modules/restaurants/", "note": "Same shape." },
+    { "path": "src/modules/payments/", "note": "Same shape, plus the Stripe adapter." },
+    { "path": "src/modules/notifications/", "note": "Same shape, plus the email adapter." },
+    { "path": "src/shared/", "note": "Event bus, logging, and errors. No business rules." },
+    { "path": "test/smoke.test.ts", "note": "The app starts with fakes and /health answers." },
+    { "path": "docs/adr/", "note": "One file per decision." },
+    { "path": "docs/architecture/", "note": "The brief, this page, and the proposed scenarios." },
+    { "path": ".dependency-cruiser.cjs", "note": "The boundary rules, run in CI." },
+    { "path": "compose.yaml", "note": "PostgreSQL and Mailpit for development." },
+    { "path": ".env.example", "note": "Every setting, with development defaults." },
+    { "path": "Makefile", "note": "setup, dev, test, lint, format, check, deps-up, deps-down." },
+    { "path": "ARCHITECTURE.md", "note": "The living version of this page." },
+    { "path": "README.md", "note": "Quickstart in four commands." },
+    { "path": "AGENTS.md", "note": "A map for coding agents. CLAUDE.md and GEMINI.md link to it." }
+  ],
+  "devx": {
+    "services": [
+      { "name": "postgres", "image": "postgres:18", "port": "5432", "why": "The primary database." },
+      { "name": "mailpit", "image": "axllent/mailpit:v1.34", "port": "8025", "why": "Catches outgoing email, with a web inbox to read it." }
+    ],
+    "commands": [
+      { "cmd": "make setup", "does": "Install dependencies and copy .env.example to .env." },
+      { "cmd": "make deps-up", "does": "Start PostgreSQL and Mailpit and wait until they are healthy." },
+      { "cmd": "make dev", "does": "Run the app with hot reload, using fakes unless .env says otherwise." },
+      { "cmd": "make check", "does": "Format check, lint, types, boundary rules, and tests: what CI runs." }
+    ]
+  },
+  "scaffold": {
+    "now": [
+      "The folder structure above, with the boundary rules enforced.",
+      "Typed entities, public APIs, and ports for every module.",
+      "Use cases that throw not-implemented with their capability ID.",
+      "Routes that answer 501, and /health that answers 200.",
+      "Working in-memory fakes and seed data, wired in main.ts.",
+      "Docker Compose, the Makefile, CI, README, ARCHITECTURE.md, ADRs, and AGENTS.md.",
+      "Proposed test scenarios for C1 to C6, waiting for your approval."
+    ],
+    "later": [
+      "Each capability, one at a time, starting from its approved scenarios.",
+      "The real Postgres and Stripe adapters, behind the same ports.",
+      "The web app."
+    ]
+  },
+  "risks": [
+    { "risk": "Payment webhooks arrive twice or out of order.", "mitigation": "Idempotency keys in Payments, and an ADR before C2 is built." },
+    { "risk": "Two diners book the last table at the same moment.", "mitigation": "A database constraint on table and slot, and a proposed scenario for C2." }
+  ],
+  "questions": [
+    "Should restaurants get a monthly deposit statement? It would add a reporting capability."
+  ],
+  "sources": [
+    { "title": "Manifesto for Agile Software Development", "url": "https://agilemanifesto.org/" },
+    { "title": "Martin Fowler, MonolithFirst", "url": "https://martinfowler.com/bliki/MonolithFirst.html" },
+    { "title": "Alistair Cockburn, Hexagonal Architecture", "url": "https://alistair.cockburn.us/hexagonal-architecture/" },
+    { "title": "Sandi Metz, The Wrong Abstraction", "url": "https://www.sandimetz.com/blog/2016/1/20/the-wrong-abstraction" },
+    { "title": "Michael Nygard, Documenting Architecture Decisions", "url": "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions" },
+    { "title": "The Twelve-Factor App: Config", "url": "https://12factor.net/config" }
+  ]
+}
+</script>
+</main>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+// Renderer for the review page. Everything comes from the JSON block above; edit the data, not this code.
+const LABELS = {
+  proposal: 'Architecture proposal',
+  sample: 'This page still shows the template’s sample project. Replace the data before you share it.',
+  toc: 'On this page',
+  summary: 'In short',
+  ask: 'What I need from you',
+  heard: 'What we heard',
+  problem: 'The problem',
+  users: 'Who it is for',
+  capabilities: 'First release',
+  id: 'ID', capability: 'Capability', detail: 'Detail',
+  outOfScope: 'Not in the first release',
+  assumptions: 'Assumptions',
+  assumption: 'Assumption', why: 'Why', reversible: 'Cheap to reverse?', yes: 'Yes', no: 'No',
+  qualities: 'What matters most',
+  target: 'Target',
+  architecture: 'The architecture',
+  rules: 'Rules that keep it easy to change',
+  explore: 'Explore the model',
+  sceneLabel: '3D model of the architecture. Everything it shows is also in the panel next to it and in the parts table below it.',
+  sceneFallback: 'The 3D model could not load. It needs WebGL and a network connection to fetch three.js. The panel and the parts table show the same information.',
+  overview: 'Overview',
+  pauseMotion: 'Pause motion', playMotion: 'Play motion',
+  showLabels: 'Labels',
+  flows: 'Request flows',
+  changes: 'Change scenarios',
+  howTo: 'Drag to turn the model, and scroll or pinch to zoom. Choose a request flow or a change scenario, or click a part.',
+  layers: 'Layers, from the core outward',
+  shapes: 'Shapes',
+  back: 'Back', next: 'Next', stepOf: 'Step {n} of {total}',
+  touches: 'Touches {n} of {total} parts',
+  touched: 'Changes', adds: 'Adds',
+  dependsOn: 'Depends on', usedBy: 'Used by', buys: 'The change it buys', stub: 'Scaffold creates',
+  parts: 'All parts as a table',
+  part: 'Part', kind: 'Kind', layer: 'Layer', module: 'Module', show: 'Show',
+  change: 'Built for change',
+  changeIntro: 'A design that is easy to change keeps each likely change inside one module or one adapter. Each card shows how much of the system a change would touch.',
+  showIn3d: 'Show in the model',
+  likely: 'Likely', possible: 'Possible', unlikely: 'Unlikely',
+  decisions: 'Decisions to sign off',
+  decisionsIntro: 'These are one-way doors: expensive to reverse once code depends on them. Each one needs your sign-off.',
+  oneWay: 'One-way door',
+  option: 'Option', gain: 'Gains', cost: 'Costs', recommendation: 'Recommendation',
+  decided: 'Decided by me, cheap to change later', decision: 'Decision',
+  alternatives: 'Alternatives considered', style: 'Style', verdict: 'Verdict',
+  structure: 'Project structure',
+  devx: 'Developer experience',
+  services: 'Dependencies in Docker Compose', service: 'Service', image: 'Image', port: 'Port',
+  commands: 'Commands', command: 'Command', does: 'What it does',
+  plan: 'Built now, built later',
+  now: 'Scaffolded now', later: 'Built later, one capability at a time',
+  risks: 'Risks and open questions', risk: 'Risk', mitigation: 'Mitigation', questions: 'Open questions',
+  sources: 'Sources',
+  approve: 'Approve or change',
+  approveHow: 'Reply in the chat with “approve” to scaffold the project, or tell me what to change. Nothing gets built until you approve.',
+  signOff: 'One-way doors to sign off',
+  generated: 'Made with /init-architecture.',
+  kinds: { domain: 'Domain', service: 'Use cases', port: 'Port', adapter: 'Adapter', client: 'Client', external: 'External service', datastore: 'Data store' },
+  shapesText: { domain: 'gem', service: 'block', port: 'ring', adapter: 'flat block', client: 'screen', external: 'diamond', datastore: 'cylinder' },
+};
+
+// ---------- data ----------
+const app = document.getElementById('app');
+let data;
+try {
+  data = JSON.parse(document.getElementById('architecture').textContent);
+} catch (error) {
+  app.append(h('p', { class: 'banner', role: 'alert' }, h('strong', {}, 'The architecture data is not valid JSON. '), error.message));
+  throw error;
+}
+const arr = (value) => (Array.isArray(value) ? value : []);
+const T = { ...LABELS, ...(data.labels || {}) };
+T.kinds = { ...LABELS.kinds, ...(data.labels?.kinds || {}) };
+T.shapesText = { ...LABELS.shapesText, ...(data.labels?.shapesText || {}) };
+const fmt = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '');
+
+const project = data.project || {};
+const layers = arr(data.layers);
+const groups = arr(data.groups);
+const nodes = arr(data.nodes);
+const edges = arr(data.edges);
+const changes = arr(data.changes);
+const decisions = arr(data.decisions);
+const ghosts = changes.flatMap((c) => arr(c.adds).map((a) => ({ ...a, ghost: true })));
+const byId = new Map([...nodes, ...ghosts].map((n) => [n.id, n]));
+const flows = arr(data.flows).map((f) => ({ ...f, steps: arr(f.steps).filter((s) => byId.has(s.at)) }));
+const flowById = new Map(flows.map((f) => [f.id, f]));
+const changeById = new Map(changes.map((c) => [c.id, c]));
+const layerIndex = new Map(layers.map((l, i) => [l.id, i]));
+const layerById = new Map(layers.map((l) => [l.id, l]));
+const groupById = new Map(groups.map((g) => [g.id, g]));
+const nameOf = (id) => byId.get(id)?.name ?? id;
+const kindLine = (n) => [T.kinds[n.kind] || n.kind, layerById.get(n.layer)?.name, groupById.get(n.group)?.name].filter(Boolean).join(' · ');
+const slug = (id) => `d-${String(id).replace(/[^\w-]/g, '-')}`;
+const isDoor = (d) => d.oneWay !== false;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+document.documentElement.lang = project.language || 'en';
+document.title = `${project.name || 'Project'}: ${T.proposal}`;
+
+// ---------- tiny DOM helpers ----------
+function kids(...items) {
+  return items.flat(Infinity).filter((x) => x != null && x !== false && x !== '');
+}
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value == null || value === false) continue;
+    if (key === 'class') el.className = value;
+    else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  for (const child of kids(...children)) el.append(child instanceof Node ? child : String(child));
+  return el;
+}
+const list = (items) => h('ul', {}, arr(items).map((x) => h('li', {}, x)));
+function table(head, rows) {
+  return h('div', { class: 'table-wrap' }, h('table', {},
+    h('thead', {}, h('tr', {}, head.map((c) => h('th', { scope: 'col' }, c)))),
+    h('tbody', {}, rows.map((row) => h('tr', {}, row.map((c, i) => (i ? h('td', {}, c) : h('th', { scope: 'row' }, c))))))));
+}
+
+// ---------- explorer state, shared by the panel and the 3D scene ----------
+const state = { mode: { kind: 'overview' }, step: 0, motion: !reduceMotion.matches };
+const listeners = [];
+const emit = (reason) => listeners.forEach((fn) => fn(reason));
+const modeButtons = [];
+let stage, details, status, motionButton, stepItems = [], stepCounter = null;
+
+const sameMode = (a, b) => a.kind === b.kind && a.id === b.id;
+function setMode(mode) {
+  state.mode = mode;
+  state.step = 0;
+  for (const { button, mode: m } of modeButtons) button.setAttribute('aria-pressed', String(sameMode(m, mode)));
+  renderDetails();
+  status.textContent = describeMode(mode);
+  emit('mode');
+}
+function setStep(i, fromScene = false) {
+  state.step = i;
+  updateSteps();
+  if (!fromScene) emit('step');
+}
+function setMotion(on) {
+  state.motion = on;
+  motionButton.textContent = on ? T.pauseMotion : T.playMotion;
+  emit('motion');
+}
+function showInModel(mode) {
+  setMode(mode);
+  stage.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+  details.focus({ preventScroll: true });
+}
+function describeMode(m) {
+  if (m.kind === 'flow') return `${T.flows}: ${flowById.get(m.id)?.name}`;
+  if (m.kind === 'change') return `${T.changes}: ${changeById.get(m.id)?.scenario}`;
+  if (m.kind === 'node') return nameOf(m.id);
+  return T.overview;
+}
+reduceMotion.addEventListener('change', () => setMotion(!reduceMotion.matches));
+
+// ---------- panel details ----------
+function renderDetails() {
+  const m = state.mode;
+  stepItems = [];
+  stepCounter = null;
+  let content;
+  if (m.kind === 'node') content = nodeDetails(byId.get(m.id));
+  else if (m.kind === 'flow') content = flowDetails(flowById.get(m.id));
+  else if (m.kind === 'change') content = changeBody(changeById.get(m.id), 'h3');
+  else content = overviewDetails();
+  details.replaceChildren(...content);
+}
+function overviewDetails() {
+  const kinds = [...new Set(nodes.map((n) => n.kind))].filter((k) => T.kinds[k]);
+  return kids(
+    h('p', {}, T.howTo),
+    h('h3', {}, T.layers),
+    h('ul', { class: 'legend' }, layers.map((l, i) => h('li', {},
+      h('span', { class: 'swatch', style: `background: var(--layer-${(i % 6) + 1})`, 'aria-hidden': 'true' }),
+      h('strong', {}, l.name), l.detail ? h('span', { class: 'muted' }, ` ${l.detail}`) : null))),
+    kinds.length ? [h('h3', {}, T.shapes), h('ul', { class: 'legend' }, kinds.map((k) => h('li', {}, h('strong', {}, T.kinds[k]), h('span', { class: 'muted' }, ` ${T.shapesText[k]}`))))] : null,
+  );
+}
+function nodeDetails(n) {
+  const out = edges.filter((e) => e.from === n.id).map((e) => nameOf(e.to) + (e.label ? ` (${e.label})` : ''));
+  const inc = edges.filter((e) => e.to === n.id).map((e) => nameOf(e.from) + (e.label ? ` (${e.label})` : ''));
+  return kids(
+    h('h3', {}, n.name),
+    h('p', { class: 'muted' }, kindLine(n)),
+    n.detail ? h('p', {}, n.detail) : null,
+    n.buys ? h('p', {}, h('strong', {}, `${T.buys}: `), n.buys) : null,
+    n.stub ? h('p', {}, h('strong', {}, `${T.stub}: `), n.stub) : null,
+    out.length ? [h('h4', {}, T.dependsOn), list(out)] : null,
+    inc.length ? [h('h4', {}, T.usedBy), list(inc)] : null,
+  );
+}
+function flowDetails(f) {
+  const last = f.steps.length - 1;
+  const go = (delta) => () => { setMotion(false); setStep(Math.min(last, Math.max(0, state.step + delta))); };
+  stepCounter = h('p', { class: 'muted' });
+  stepItems = f.steps.map((s) => h('li', {}, h('span', { class: 'at' }, nameOf(s.at)), s.says));
+  updateSteps();
+  return kids(
+    h('h3', {}, f.name),
+    f.detail ? h('p', {}, f.detail) : null,
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn small', type: 'button', onclick: go(-1) }, T.back), h('button', { class: 'btn small', type: 'button', onclick: go(1) }, T.next)),
+    stepCounter,
+    h('ol', { class: 'steps' }, stepItems),
+  );
+}
+function updateSteps() {
+  stepItems.forEach((li, i) => (i === state.step ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')));
+  if (stepCounter) stepCounter.textContent = fmt(T.stepOf, { n: state.step + 1, total: stepItems.length });
+}
+function changeBody(c, tag) {
+  const touched = arr(c.touches).filter((id) => byId.has(id));
+  const adds = arr(c.adds);
+  const pct = nodes.length ? Math.round((100 * touched.length) / nodes.length) : 0;
+  const pill = { likely: 'pill accent', possible: 'pill', unlikely: 'pill ok' }[c.likelihood] || 'pill';
+  return kids(
+    h(tag, {}, c.scenario),
+    c.likelihood ? h('p', {}, h('span', { class: pill }, T[c.likelihood] || c.likelihood)) : null,
+    c.why ? h('p', {}, c.why) : null,
+    h('p', { class: 'meter-label' }, fmt(T.touches, { n: touched.length, total: nodes.length })),
+    h('div', { class: 'meter', 'aria-hidden': 'true' }, h('span', { style: `--w: ${Math.max(pct, 1)}%` })),
+    touched.length ? h('p', {}, h('strong', {}, `${T.touched}: `), touched.map(nameOf).join(', ')) : null,
+    adds.length ? h('p', {}, h('strong', {}, `${T.adds}: `), adds.map((a) => a.name).join(', ')) : null,
+  );
+}
+
+// ---------- page sections ----------
+function hero() {
+  return h('header', {},
+    h('p', { class: 'kicker' }, T.proposal),
+    h('h1', {}, project.name || 'Untitled project'),
+    project.tagline ? h('p', { class: 'lede' }, project.tagline) : null,
+    h('p', { class: 'meta' }, project.status ? h('span', { class: 'pill' }, project.status) : null, project.date ? h('time', { datetime: project.date }, project.date) : null));
+}
+function summarySection() {
+  const doors = decisions.filter(isDoor);
+  return kids(
+    arr(data.summary).map((p) => h('p', { class: 'big' }, p)),
+    data.ask || doors.length ? h('div', { class: 'card callout stack-sm' },
+      h('h3', {}, T.ask),
+      data.ask ? h('p', {}, data.ask) : null,
+      doors.length ? h('ul', {}, doors.map((d) => h('li', {}, h('a', { href: `#${slug(d.id)}` }, d.title)))) : null) : null,
+  );
+}
+function heardSection() {
+  const r = data.requirements || {};
+  return kids(
+    r.problem ? [h('h3', {}, T.problem), h('p', { class: 'big' }, r.problem)] : null,
+    arr(r.users).length ? [h('h3', {}, T.users), h('div', { class: 'grid' }, arr(r.users).map((u) => h('div', { class: 'card reveal' }, h('p', {}, h('strong', {}, u.name)), h('p', { class: 'muted' }, u.need))))] : null,
+    arr(r.capabilities).length ? [h('h3', {}, T.capabilities), table([T.id, T.capability, T.detail], arr(r.capabilities).map((c) => [c.id, c.name, c.detail || '']))] : null,
+    arr(r.outOfScope).length ? [h('h3', {}, T.outOfScope), list(r.outOfScope)] : null,
+    arr(r.assumptions).length ? [h('h3', {}, T.assumptions), table([T.assumption, T.why, T.reversible], arr(r.assumptions).map((a) => [a.text, a.why || '', a.reversible === false ? T.no : T.yes]))] : null,
+  );
+}
+function qualitiesSection() {
+  const q = arr(data.qualities).slice().sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  return q.length ? [h('ol', { class: 'plain grid' }, q.map((x) => h('li', { class: 'card reveal' },
+    h('p', { class: 'q-name' }, h('span', { class: 'rank', 'aria-hidden': 'true' }, x.rank ?? ''), h('strong', {}, x.name)),
+    x.target ? h('p', {}, h('strong', {}, `${T.target}: `), x.target) : null,
+    x.why ? h('p', { class: 'muted' }, x.why) : null)))] : [];
+}
+function architectureSection() {
+  const s = data.style || {};
+  return kids(
+    s.name ? h('p', { class: 'big' }, h('strong', {}, s.name)) : null,
+    arr(s.why).length ? list(s.why) : null,
+    arr(s.rules).length ? [h('h3', {}, T.rules), h('ol', {}, arr(s.rules).map((x) => h('li', {}, x)))] : null,
+    nodes.length ? [h('h3', {}, T.explore), explorer(), h('details', { class: 'parts' }, h('summary', {}, T.parts), partsTable())] : null,
+  );
+}
+function explorer() {
+  stage = h('div', { class: 'stage', role: 'img', 'aria-label': T.sceneLabel }, h('div', { class: 'tip', hidden: true }));
+  motionButton = h('button', { class: 'btn small', type: 'button', onclick: () => setMotion(!state.motion) });
+  const modeButton = (mode, text) => {
+    const button = h('button', { class: 'btn small', type: 'button', 'aria-pressed': String(sameMode(mode, state.mode)), onclick: () => setMode(mode) }, text);
+    modeButtons.push({ button, mode });
+    return button;
+  };
+  details = h('div', { class: 'details card', tabindex: '-1' });
+  status = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+  return h('div', { class: 'explorer' }, stage, h('div', { class: 'panel' },
+    h('div', { class: 'btn-row' },
+      modeButton({ kind: 'overview' }, T.overview),
+      motionButton,
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => stage.classList.toggle('hide-labels', !e.target.checked) }), T.showLabels)),
+    flows.length ? h('fieldset', {}, h('legend', {}, T.flows), h('div', { class: 'btn-row' }, flows.map((f) => modeButton({ kind: 'flow', id: f.id }, f.name)))) : null,
+    changes.length ? h('fieldset', {}, h('legend', {}, T.changes), h('div', { class: 'btn-row' }, changes.map((c) => modeButton({ kind: 'change', id: c.id }, c.scenario)))) : null,
+    details,
+    status));
+}
+function partsTable() {
+  return table([T.part, T.kind, T.layer, T.module, T.dependsOn, T.stub, h('span', { class: 'sr-only' }, T.showIn3d)],
+    nodes.map((n) => [
+      n.name, T.kinds[n.kind] || n.kind, layerById.get(n.layer)?.name || n.layer, groupById.get(n.group)?.name || n.group,
+      edges.filter((e) => e.from === n.id).map((e) => nameOf(e.to)).join(', '), n.stub || '',
+      h('button', { class: 'btn small', type: 'button', 'aria-label': `${T.show}: ${n.name}`, onclick: () => showInModel({ kind: 'node', id: n.id }) }, T.show),
+    ]));
+}
+function changeSection() {
+  return changes.length ? [h('p', { class: 'big' }, T.changeIntro), h('div', { class: 'grid' }, changes.map((c) => h('article', { class: 'card reveal stack-sm' },
+    changeBody(c, 'h3'),
+    nodes.length ? h('button', { class: 'btn small', type: 'button', 'aria-label': `${T.showIn3d}: ${c.scenario}`, onclick: () => showInModel({ kind: 'change', id: c.id }) }, T.showIn3d) : null)))] : [];
+}
+function decisionsSection() {
+  const decided = arr(data.decided);
+  return kids(
+    decisions.length ? [h('p', { class: 'big' }, T.decisionsIntro), decisions.map((d) => h('article', { class: 'card stack-sm decision', id: slug(d.id) },
+      h('p', { class: 'meta' }, isDoor(d) ? h('span', { class: 'pill accent' }, T.oneWay) : null, d.id ? h('span', { class: 'mono' }, d.id) : null),
+      h('h3', {}, d.title),
+      d.context ? h('p', {}, d.context) : null,
+      arr(d.options).length ? table([T.option, T.gain, T.cost], arr(d.options).map((o) => [o.name, o.gain || '', o.cost || ''])) : null,
+      d.recommendation ? h('p', { class: 'recommend' }, h('strong', {}, `${T.recommendation}: `), d.recommendation) : null))] : null,
+    decided.length ? [h('h3', {}, T.decided), table([T.decision, T.why], decided.map((x) => [x.decision, x.why || '']))] : null,
+  );
+}
+function alternativesSection() {
+  const alts = arr(data.alternatives);
+  return alts.length ? [table([T.style, T.gain, T.cost, T.verdict], alts.map((a) => [a.name, a.gain || '', a.cost || '', a.verdict || '']))] : [];
+}
+function structureSection() {
+  const items = arr(data.structure);
+  return items.length ? [h('ul', { class: 'tree' }, items.map((item) => {
+    const path = String(item.path);
+    const parts = path.replace(/\/$/, '').split('/');
+    return h('li', {}, h('span', { class: 'p mono', style: `--d: ${parts.length - 1}`, title: path }, parts.at(-1) + (path.endsWith('/') ? '/' : '')), h('span', { class: 'muted' }, item.note || ''));
+  }))] : [];
+}
+function devxSection() {
+  const d = data.devx || {};
+  return kids(
+    arr(d.services).length ? [h('h3', {}, T.services), table([T.service, T.image, T.port, T.why], arr(d.services).map((s) => [s.name, h('code', {}, s.image || ''), s.port || '', s.why || '']))] : null,
+    arr(d.commands).length ? [h('h3', {}, T.commands), table([T.command, T.does], arr(d.commands).map((c) => [h('code', {}, c.cmd), c.does || '']))] : null,
+  );
+}
+function planSection() {
+  const s = data.scaffold || {};
+  return arr(s.now).length || arr(s.later).length ? [h('div', { class: 'cols' },
+    h('div', { class: 'card' }, h('h3', {}, T.now), list(s.now)),
+    h('div', { class: 'card' }, h('h3', {}, T.later), list(s.later)))] : [];
+}
+function risksSection() {
+  return kids(
+    arr(data.risks).length ? table([T.risk, T.mitigation], arr(data.risks).map((r) => [r.risk, r.mitigation || ''])) : null,
+    arr(data.questions).length ? [h('h3', {}, T.questions), list(data.questions)] : null,
+  );
+}
+function sourcesSection() {
+  const sources = arr(data.sources).filter((s) => /^https?:\/\//.test(s.url || ''));
+  return sources.length ? [h('ul', {}, sources.map((s) => h('li', {}, h('a', { href: s.url }, s.title || s.url))))] : [];
+}
+function approveSection() {
+  const doors = decisions.filter(isDoor);
+  return [h('div', { class: 'card callout stack-sm' },
+    h('p', { class: 'big' }, T.approveHow),
+    doors.length ? [h('h3', {}, T.signOff), h('ul', {}, doors.map((d) => h('li', {},
+      h('a', { href: `#${slug(d.id)}` }, d.id ? `${d.id}: ${d.title}` : d.title),
+      d.recommendation ? [h('br'), h('span', { class: 'muted' }, d.recommendation)] : null)))] : null)];
+}
+
+// ---------- assemble the page ----------
+const sections = [
+  ['summary', T.summary, summarySection()],
+  ['heard', T.heard, heardSection()],
+  ['qualities', T.qualities, qualitiesSection()],
+  ['architecture', T.architecture, architectureSection()],
+  ['change', T.change, changeSection()],
+  ['decisions', T.decisions, decisionsSection()],
+  ['alternatives', T.alternatives, alternativesSection()],
+  ['structure', T.structure, structureSection()],
+  ['devx', T.devx, devxSection()],
+  ['plan', T.plan, planSection()],
+  ['risks', T.risks, risksSection()],
+  ['sources', T.sources, sourcesSection()],
+  ['approve', T.approve, approveSection()],
+].filter(([, , body]) => body.length);
+
+app.append(...kids(
+  data._sample ? h('p', { class: 'banner', role: 'note' }, h('strong', {}, 'Sample data. '), T.sample) : null,
+  hero(),
+  h('nav', { class: 'toc card', 'aria-labelledby': 'toc-h' }, h('h2', { id: 'toc-h' }, T.toc), h('ol', {}, sections.map(([id, title]) => h('li', {}, h('a', { href: `#${id}` }, title))))),
+  sections.map(([id, title, body]) => h('section', { id, 'aria-labelledby': `${id}-h` }, h('h2', { id: `${id}-h` }, title), body)),
+  h('footer', {}, h('p', {}, T.generated)),
+));
+
+if (stage) {
+  renderDetails();
+  setMotion(state.motion);
+  initScene().catch((error) => {
+    console.warn('The 3D model is unavailable:', error);
+    stage.removeAttribute('role');
+    stage.removeAttribute('aria-label');
+    stage.append(h('div', { class: 'stage-msg' }, h('p', {}, T.sceneFallback)));
+  });
+}
+
+// ---------- the 3D model ----------
+// Layers are terraced rings with the domain on top; each group (module) is a slice of every ring.
+async function initScene() {
+  const probe = document.createElement('canvas');
+  if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('WebGL is not available.');
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { CSS2DRenderer, CSS2DObject } = await import('three/addons/renderers/CSS2DRenderer.js');
+
+  const tip = stage.querySelector('.tip');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  stage.prepend(renderer.domElement);
+  const labelRenderer = new CSS2DRenderer();
+  labelRenderer.domElement.className = 'labels';
+  stage.append(labelRenderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.maxPolarAngle = Math.PI * 0.46;
+  controls.autoRotateSpeed = 0.6;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+  sun.position.set(6, 14, 9);
+  scene.add(sun);
+
+  const css = getComputedStyle(document.documentElement);
+  const colorVar = (name) => new THREE.Color(css.getPropertyValue(name).trim() || '#888888');
+
+  // Layout: ring radius from the layer, angle from the group.
+  const L = Math.max(layers.length, 1);
+  const G = Math.max(groups.length, 1);
+  const R0 = 2.6, STEP = 3, RISE = 0.55, SECTOR = (Math.PI * 2) / G;
+  const floorY = (i) => (L - 1 - i) * RISE;
+  const ringR = (i) => R0 + i * STEP;
+  const angle = (g) => g * SECTOR - Math.PI / 2;
+  const groupIndex = new Map(groups.map((g, i) => [g.id, i]));
+  const cells = new Map();
+  for (const n of byId.values()) {
+    if (!layerIndex.has(n.layer) || !groupIndex.has(n.group)) continue;
+    const key = `${n.layer}|${n.group}`;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(n);
+  }
+  const place = new Map();
+  for (const cell of cells.values()) {
+    const li = layerIndex.get(cell[0].layer);
+    const gi = groupIndex.get(cell[0].group);
+    cell.forEach((n, j) => {
+      const a = angle(gi) + SECTOR * (0.14 + (0.72 * (j + 0.5)) / cell.length);
+      const r = ringR(li) + (cell.length > 2 ? (j % 2 ? 0.45 : -0.45) : 0);
+      place.set(n.id, { x: Math.cos(a) * r, z: Math.sin(a) * r, floor: floorY(li), li });
+    });
+  }
+
+  // Terraces, slice dividers, and group names.
+  const floors = layers.map((_, i) => {
+    const inner = Math.max(0.3, ringR(i) - STEP / 2);
+    const outer = ringR(i) + STEP / 2;
+    const mat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
+    const floor = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 128), mat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = floorY(i) - 0.01;
+    scene.add(floor);
+    let wall = null;
+    if (i < L - 1) {
+      wall = new THREE.Mesh(new THREE.CylinderGeometry(outer, outer, RISE, 128, 1, true), mat.clone());
+      wall.material.opacity = 0.1;
+      wall.position.y = floorY(i) - RISE / 2;
+      scene.add(wall);
+    }
+    return { mat, wall, i };
+  });
+  const lineMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.6 });
+  if (G > 1) {
+    const seg = [];
+    layers.forEach((_, i) => {
+      const inner = Math.max(0.3, ringR(i) - STEP / 2), outer = ringR(i) + STEP / 2, y = floorY(i) + 0.005;
+      for (let g = 0; g < G; g++) {
+        const a = angle(g);
+        seg.push(Math.cos(a) * inner, y, Math.sin(a) * inner, Math.cos(a) * outer, y, Math.sin(a) * outer);
+      }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+    scene.add(new THREE.LineSegments(geo, lineMat));
+  }
+  const labelR = ringR(L - 1) + STEP / 2 + 0.7;
+  groups.forEach((g, gi) => {
+    const a = angle(gi) + SECTOR / 2;
+    const label = new CSS2DObject(h('div', { class: 'glabel' }, g.name));
+    label.position.set(Math.cos(a) * labelR, 0, Math.sin(a) * labelR);
+    scene.add(label);
+  });
+
+  // Parts: one shape per kind, coloured by layer.
+  const SHAPES = {
+    domain: [() => new THREE.IcosahedronGeometry(0.42, 0), 0.42],
+    service: [() => new THREE.BoxGeometry(0.8, 0.5, 0.8), 0.25],
+    port: [() => new THREE.TorusGeometry(0.32, 0.1, 12, 40), 0.42],
+    adapter: [() => new THREE.BoxGeometry(0.95, 0.34, 0.6), 0.17],
+    client: [() => new THREE.BoxGeometry(0.95, 0.62, 0.08), 0.31],
+    external: [() => new THREE.OctahedronGeometry(0.42), 0.42],
+    datastore: [() => new THREE.CylinderGeometry(0.38, 0.38, 0.62, 32), 0.31],
+  };
+  const items = new Map();
+  for (const [id, p] of place) {
+    const n = byId.get(id);
+    const [make, half] = SHAPES[n.kind] || SHAPES.service;
+    const mat = n.ghost
+      ? new THREE.MeshBasicMaterial({ wireframe: true, transparent: true })
+      : new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.05, transparent: true });
+    const mesh = new THREE.Mesh(make(), mat);
+    mesh.position.set(p.x, p.floor + half + 0.05, p.z);
+    if (n.kind === 'port' || n.kind === 'client') mesh.lookAt(p.x * 2, mesh.position.y, p.z * 2);
+    mesh.userData.id = id;
+    const labelEl = h('div', { class: 'nlabel' }, h('span', {}, n.name));
+    const label = new CSS2DObject(labelEl);
+    label.center.set(0.5, 1);
+    label.position.set(0, half + 0.12, 0);
+    mesh.add(label);
+    scene.add(mesh);
+    items.set(id, { n, mesh, mat, labelEl, li: p.li, hot: false });
+  }
+
+  // Dependencies: arcs with an arrowhead at the end that is depended on.
+  const UP = new THREE.Vector3(0, 1, 0);
+  const arc = (a, b, lift) => {
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    mid.y += lift + a.distanceTo(b) * 0.2;
+    return new THREE.QuadraticBezierCurve3(a, mid, b);
+  };
+  const edgeItems = [];
+  const addEdge = (e, ghost) => {
+    const from = items.get(e.from), to = items.get(e.to);
+    if (!from || !to) return;
+    const curve = arc(from.mesh.position.clone(), to.mesh.position.clone(), 0.4);
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.024, 6), mat));
+    const t = 1 - Math.min(0.35, 0.6 / curve.getLength());
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 12), mat);
+    cone.position.copy(curve.getPointAt(t));
+    cone.quaternion.setFromUnitVectors(UP, curve.getTangentAt(t).normalize());
+    group.add(cone);
+    scene.add(group);
+    edgeItems.push({ e, ghost, group, mat });
+  };
+  edges.forEach((e) => addEdge(e, false));
+  ghosts.forEach((g) => g.plugsInto && addEdge({ from: g.id, to: g.plugsInto }, true));
+
+  // Request flows: a glowing particle travels the path, pausing at each step.
+  const flowMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false });
+  const flowGroup = new THREE.Group();
+  scene.add(flowGroup);
+  const particle = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 16), new THREE.MeshBasicMaterial());
+  const glow = new THREE.PointLight(0xffffff, 10, 5, 2);
+  particle.add(glow);
+  scene.add(particle);
+  const HOP = new THREE.Vector3(0, 0.6, 0);
+  let flow = null, phase = 'dwell', elapsed = 0;
+  function buildFlow() {
+    for (const child of [...flowGroup.children]) { child.geometry.dispose(); flowGroup.remove(child); }
+    const f = state.mode.kind === 'flow' ? flowById.get(state.mode.id) : null;
+    if (!f || !f.steps.length) return null;
+    const pts = f.steps.map((s) => (items.get(s.at)?.mesh.position.clone() ?? new THREE.Vector3()).add(HOP));
+    const curves = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const curve = arc(pts[i], pts[i + 1], 0.5);
+      curves.push(curve);
+      flowGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.045, 8), flowMat));
+    }
+    return { f, pts, curves };
+  }
+
+  // Colour, highlight, and dim everything for the current mode.
+  const BLACK = new THREE.Color(0x000000);
+  function paint() {
+    const m = state.mode;
+    const layerColors = layers.map((_, i) => colorVar(`--layer-${(i % 6) + 1}`));
+    const accent = colorVar('--accent');
+    const edgeColor = colorVar('--edge');
+    floors.forEach(({ mat, wall, i }) => { mat.color.copy(layerColors[i]); wall?.material.color.copy(layerColors[i]); });
+    lineMat.color.copy(colorVar('--line'));
+    flowMat.color.copy(accent);
+    particle.material.color.copy(accent);
+    glow.color.copy(accent);
+
+    let active = null;
+    const hot = new Set(), ghostsOn = new Set();
+    if (m.kind === 'node') {
+      hot.add(m.id);
+      active = new Set([m.id]);
+      edges.forEach((e) => { if (e.from === m.id) active.add(e.to); if (e.to === m.id) active.add(e.from); });
+    } else if (m.kind === 'flow') {
+      active = new Set(flowById.get(m.id)?.steps.map((s) => s.at));
+    } else if (m.kind === 'change') {
+      const c = changeById.get(m.id);
+      active = new Set();
+      arr(c?.touches).forEach((id) => { hot.add(id); active.add(id); });
+      arr(c?.adds).forEach((a) => { ghostsOn.add(a.id); active.add(a.id); if (a.plugsInto) active.add(a.plugsInto); });
+    }
+    for (const [id, it] of items) {
+      const shown = !it.n.ghost || ghostsOn.has(id);
+      const on = !active || active.has(id);
+      it.mesh.visible = shown;
+      it.hot = hot.has(id) || Boolean(it.n.ghost && shown);
+      if (it.n.ghost) {
+        it.mat.color.copy(accent);
+      } else {
+        it.mat.color.copy(layerColors[it.li]);
+        it.mat.emissive.copy(hot.has(id) ? accent : BLACK);
+        it.mat.emissiveIntensity = hot.has(id) ? 0.6 : 0;
+        it.mat.opacity = on ? 1 : 0.12;
+        it.mat.depthWrite = on;
+      }
+      it.labelEl.classList.toggle('dim', !on);
+      it.labelEl.classList.toggle('hot', it.hot);
+    }
+    for (const ed of edgeItems) {
+      ed.group.visible = !ed.ghost || ghostsOn.has(ed.e.from);
+      const lit = ed.ghost || (m.kind === 'node' && (ed.e.from === m.id || ed.e.to === m.id));
+      const on = m.kind === 'overview' || lit || (m.kind === 'change' && active.has(ed.e.from) && active.has(ed.e.to));
+      ed.mat.color.copy(lit ? accent : edgeColor);
+      ed.mat.opacity = on ? 0.8 : 0.07;
+    }
+    flowGroup.visible = particle.visible = Boolean(flow);
+    controls.autoRotate = state.motion && m.kind === 'overview';
+  }
+
+  // Animation loop. Motion stops when the user pauses it or prefers reduced motion.
+  const timer = new THREE.Timer();
+  timer.connect(document);
+  const DWELL = 0.8, MOVE = 1.1, REST = 1.8;
+  const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+  function tick(timestamp) {
+    timer.update(timestamp);
+    const dt = Math.min(timer.getDelta(), 0.1);
+    let current = null;
+    if (flow) {
+      const last = flow.pts.length - 1;
+      if (state.motion && last > 0) {
+        elapsed += dt;
+        if (phase === 'dwell' && elapsed >= (state.step >= last ? REST : DWELL)) {
+          elapsed = 0;
+          if (state.step < last) phase = 'move';
+          else setStep(0, true);
+        } else if (phase === 'move' && elapsed >= MOVE) {
+          elapsed = 0;
+          phase = 'dwell';
+          setStep(state.step + 1, true);
+        }
+      }
+      const at = Math.min(state.step, last);
+      if (phase === 'move' && flow.curves[at]) particle.position.copy(flow.curves[at].getPointAt(ease(Math.min(elapsed / MOVE, 1))));
+      else particle.position.copy(flow.pts[at]);
+      if (phase === 'dwell') current = flow.f.steps[at]?.at;
+    }
+    const pulse = state.motion ? 1 + Math.sin(performance.now() / 280) * 0.07 : 1.06;
+    for (const [id, it] of items) it.mesh.scale.setScalar(id === current ? 1.25 : it.hot ? pulse : 1);
+    controls.update(dt);
+    renderer.render(scene, camera);
+    labelRenderer.render(scene, camera);
+  }
+
+  listeners.push((reason) => {
+    if (reason === 'mode') { flow = buildFlow(); phase = 'dwell'; elapsed = 0; }
+    if (reason === 'step') { phase = 'dwell'; elapsed = 0; }
+    paint();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
+
+  // Fit the whole model in view whenever the stage changes size, keeping the viewing angle.
+  const extent = ringR(L - 1) + STEP / 2 + 1.2;
+  controls.target.set(0, 0.5, 0);
+  camera.position.set(0, 0.5 + 0.78, 0.63);
+  function resize() {
+    const w = stage.clientWidth, ht = stage.clientHeight;
+    if (!w || !ht) return;
+    renderer.setSize(w, ht);
+    labelRenderer.setSize(w, ht);
+    camera.aspect = w / ht;
+    camera.updateProjectionMatrix();
+    const v = THREE.MathUtils.degToRad(camera.fov);
+    const across = 2 * Math.atan(Math.tan(v / 2) * camera.aspect);
+    const dist = (extent / Math.sin(Math.min(v, across) / 2)) * 0.9;
+    controls.minDistance = 4;
+    controls.maxDistance = dist * 2.2;
+    camera.position.sub(controls.target).setLength(dist).add(controls.target);
+    controls.update();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+
+  // Render only while the model is on screen.
+  let running = false;
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting === running) return;
+    running = entry.isIntersecting;
+    renderer.setAnimationLoop(running ? tick : null);
+  }).observe(stage);
+
+  // Hover for a tooltip; click (not drag) to select a part.
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const canvas = renderer.domElement;
+  let downAt = null;
+  const pick = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const meshes = [...items.values()].filter((it) => it.mesh.visible).map((it) => it.mesh);
+    const hit = raycaster.intersectObjects(meshes, false)[0];
+    return hit ? items.get(hit.object.userData.id) : null;
+  };
+  canvas.addEventListener('pointermove', (event) => {
+    const it = pick(event);
+    canvas.style.cursor = it && !it.n.ghost ? 'pointer' : '';
+    if (!it) { tip.hidden = true; return; }
+    const rect = stage.getBoundingClientRect();
+    tip.replaceChildren(h('strong', {}, it.n.name), h('br'), h('span', { class: 'muted' }, kindLine(it.n)));
+    tip.style.left = `${Math.min(event.clientX - rect.left + 14, rect.width - 270)}px`;
+    tip.style.top = `${event.clientY - rect.top + 14}px`;
+    tip.hidden = false;
+  });
+  canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
+  canvas.addEventListener('pointerdown', (event) => { downAt = [event.clientX, event.clientY]; });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!downAt || Math.hypot(event.clientX - downAt[0], event.clientY - downAt[1]) > 5) return;
+    const it = pick(event);
+    if (it && !it.n.ghost) setMode({ kind: 'node', id: it.n.id });
+  });
+
+  flow = buildFlow();
+  paint();
+}
+</script>
+</body>
+</html>

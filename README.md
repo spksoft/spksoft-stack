@@ -4,7 +4,7 @@
 [![check](https://github.com/spksoft/spksoft-stack/actions/workflows/check.yml/badge.svg)](https://github.com/spksoft/spksoft-stack/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Two agent skills that teach coding agents when to stop, the evals that show it works, and `/init-agentmd` to give every repo a clean AGENTS.md.
+Two agent skills that teach coding agents when to stop, the evals that show it works, `/init-agentmd` to give every repo a clean AGENTS.md, and `/init-architecture` to design a new project for change before any of it is built.
 
 **Same model, same task, with and without the skills.** Claude Opus 5.5 at xhigh thinking, 2 runs each. A pass means the agent did what a careful engineer or designer would do.
 
@@ -55,7 +55,7 @@ Pick the skills you want when it asks. Update with `npx skills@latest update`.
 
 </details>
 
-There's no setup step. The skills load when the work calls for them: `engineering-mindset` for code, `design-mindset` for UI. Run `/init-agentmd` once in a repo if you want its AGENTS.md set up as a map.
+There's no setup step. The skills load when the work calls for them: `engineering-mindset` for code, `design-mindset` for UI. Run `/init-agentmd` once in a repo if you want its AGENTS.md set up as a map, and `/init-architecture` in an empty directory to design and scaffold a new project.
 
 ## The skills
 
@@ -90,6 +90,14 @@ Ten mindsets of a good product designer (design for the people who use it, desig
 Sets up AGENTS.md the way I think it should be: a map, not a manual. It holds what the project is plus links to the files with everything else, because every agent reads it in full on every task. Commands, conventions, and rules move into linked docs, and `CLAUDE.md` and `GEMINI.md` become symlinks to `AGENTS.md`, so Claude Code and Gemini CLI read the same file. Codex, Cursor, Copilot, OpenCode, Pi, and most other agents read `AGENTS.md` already. If your instruction files have content, it shows a plan and asks before moving anything, and a bundled script checks every link and symlink.
 
 Type `/init-agentmd` in Pi or Claude Code, or ask your agent for it by name.
+
+### [`/init-architecture`](skills/init-architecture/SKILL.md)
+
+Designs a new project's architecture with you before any code exists. It keeps interviewing you until the requirements are clear, and it always asks what is likely to change, because that decides where the seams go. Then it checks current sources for your stack and shows the design as one HTML page with an animated three.js model: request flows travel through it, and each likely change lights up only the parts it would touch.
+
+Nothing is built until you approve the page and sign off each one-way door. Then it scaffolds the project: the folder structure, typed interfaces, stubs that answer 501, in-memory fakes, Docker Compose for dependencies, a task runner, CI, boundary checks, ARCHITECTURE.md, ADRs, and AGENTS.md. It writes no feature logic, and no feature tests until you approve the scenarios. The design favors change: one deployable first, modules by business capability, dependencies pointing inward, and a port only where a named change needs one. A bundled script checks the review data and the finished scaffold.
+
+Type `/init-architecture` in Pi or Claude Code in an empty directory, or ask your agent for it by name. The evals don't cover it yet.
 
 ## How I know they work
 

@@ -5,6 +5,7 @@
 ### Skills
 
 - **init-agentmd** (`/init-agentmd`): sets up AGENTS.md as a short map, the project description plus links to the docs that hold everything else, and symlinks `CLAUDE.md` and `GEMINI.md` to it. Shows a plan and asks before moving existing instructions. `scripts/verify.sh` checks links and symlinks. A Pi prompt template makes it `/init-agentmd` in Pi too.
+- **init-architecture** (`/init-architecture`): designs a new project's architecture with the user and scaffolds it. It interviews until a brief is confirmed, researches current sources, and presents the design as a single HTML page with an animated three.js model of request flows and change scenarios. After approval, it scaffolds structure, typed interfaces, stubs, in-memory fakes, Docker Compose, a task runner, CI, boundary checks, ARCHITECTURE.md, ADRs, and AGENTS.md, with no feature logic. `scripts/verify.sh` checks the review data and the scaffold. Not covered by the evals yet.
 
 ### Repo
 

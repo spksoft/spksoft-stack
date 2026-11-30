@@ -1,0 +1,8 @@
+{
+  "name": "bean-there-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

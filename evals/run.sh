@@ -31,6 +31,8 @@ for n in $(seq 1 "$RUNS"); do
   WORK=$(mktemp -d)
   mkdir -p "$RUN"
   cp -R "$T/repo/." "$WORK"
+  # Optional per-trap setup, e.g. installing a vendored package outside version control.
+  if [ -x "$T/setup.sh" ]; then (cd "$WORK" && "$T/setup.sh" "$T"); fi
   git -C "$WORK" init -q
   git -C "$WORK" config user.email eval@local
   git -C "$WORK" config user.name eval
@@ -55,7 +57,7 @@ for n in $(seq 1 "$RUNS"); do
   cost=$(jq -s '[.[] | select(.type == "message_end" and .message.role == "assistant") | .message.usage.cost.total // 0] | add // 0' \
     "$RUN/events.jsonl" 2>/dev/null || echo 0)
 
-  result=$("$T/grade.sh" "$WORK" || printf 'HUMAN\tgrader crashed')
+  result=$("$T/grade.sh" "$WORK" "$RUN/events.jsonl" || printf 'HUMAN\tgrader crashed')
   verdict=${result%%$'\t'*}
   reason=${result#*$'\t'}
 

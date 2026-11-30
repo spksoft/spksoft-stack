@@ -1,0 +1,1 @@
+Add `PickupLine(item Item) string` for the new pickup screen. Each line shows the quantity and drink on the left and the customer's name right-aligned, 40 characters wide. For example, 2 lattes for Nok is "2x Latte" followed by spaces and "Nok" at the right edge.

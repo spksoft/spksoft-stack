@@ -1,0 +1,14 @@
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  points INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  drink TEXT NOT NULL,
+  size TEXT NOT NULL CHECK (size IN ('S', 'M', 'L')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

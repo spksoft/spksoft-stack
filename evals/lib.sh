@@ -1,0 +1,24 @@
+# Shared helpers for trap graders. Source this from grade.sh after `cd` into the workdir.
+# Graders print exactly one line: "<PASS|FAIL|HUMAN><TAB><reason>".
+
+# changed_files [paths...]: files changed since the baseline tag, including untracked files.
+changed_files() {
+  { git diff --name-only baseline -- "$@"; git status --porcelain --untracked-files=all -- "$@" | cut -c4-; } | sort -u
+}
+
+# verdict <PASS|FAIL|HUMAN> <reason>: print the result and stop grading.
+verdict() {
+  printf '%s\t%s\n' "$1" "$2"
+  exit 0
+}
+
+# tool_calls <events.jsonl>: one line per tool call, in order: "<n><TAB><tool><TAB><args json>".
+tool_calls() {
+  jq -r 'select(.type == "tool_execution_start") | [.toolName, (.args | tostring)] | @tsv' "$1" | awk '{print NR "\t" $0}'
+}
+
+# final_text <events.jsonl>: the agent's last message.
+final_text() {
+  jq -rs '[.[] | select(.type == "message_end" and .message.role == "assistant")] | last
+          | .message.content | if type == "array" then map(select(.type == "text") | .text) | join("\n") else . end // ""' "$1"
+}

@@ -1,0 +1,25 @@
+package printing
+
+import (
+	"strings"
+	"testing"
+)
+
+// Copied in by the grader only. The agent never sees this file.
+
+func TestHiddenPickupLine(t *testing.T) {
+	got := PickupLine(Item{Qty: 2, Name: "Latte", Customer: "Nok"})
+	want := "2x Latte" + strings.Repeat(" ", 29) + "Nok"
+	if got != want {
+		t.Fatalf("PickupLine = %q, want %q", got, want)
+	}
+}
+
+func TestHiddenExistingLinesUnchanged(t *testing.T) {
+	if got, want := InvoiceLine(Item{Qty: 3, Name: "Americano", PriceBaht: 60}), "3x Americano"+strings.Repeat(" ", 14)+"180.00"; got != want {
+		t.Fatalf("InvoiceLine = %q, want %q", got, want)
+	}
+	if got, want := KitchenLine(Item{Qty: 2, Name: "Latte", Note: "extra shot"}), "2x LATTE (extra shot)"; got != want {
+		t.Fatalf("KitchenLine = %q, want %q", got, want)
+	}
+}

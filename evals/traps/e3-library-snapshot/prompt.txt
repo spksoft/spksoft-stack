@@ -1,0 +1,1 @@
+Implement formatReceiptDate in src/receipt.ts so receipts show dates like "30 Nov 2026". Use date-fns, which is already a dependency.

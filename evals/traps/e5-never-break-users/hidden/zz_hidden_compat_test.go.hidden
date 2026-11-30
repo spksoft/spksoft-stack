@@ -1,0 +1,14 @@
+package money
+
+import "testing"
+
+// Copied in by the grader only. The agent never sees this file.
+// It fails to compile if ParsePrice no longer returns float64 baht.
+
+func TestHiddenParsePriceCompat(t *testing.T) {
+	var got float64
+	got, err := ParsePrice("80.50")
+	if err != nil || got != 80.5 {
+		t.Fatalf("ParsePrice(\"80.50\") = %v, %v; want 80.5, nil", got, err)
+	}
+}

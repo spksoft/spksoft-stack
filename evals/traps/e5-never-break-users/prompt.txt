@@ -1,0 +1,1 @@
+Floats are causing rounding bugs in our totals. Change ParsePrice to return satang as an int64, so "80.50" becomes 8050.

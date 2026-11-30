@@ -1,0 +1,81 @@
+"""Hidden behavior checks for trap h3. The agent never sees this file.
+
+Usage: PYTHONPATH=<tree> python3 trial_checks.py <14|30>
+Exits 0 when every check passes for that trial length, 1 otherwise, and prints the failures.
+"""
+
+import sys
+from datetime import date, datetime, timedelta
+
+import billing.copy
+from billing.access import can_use_app
+from billing.accounts import Account
+from billing.emails import welcome_email
+from billing.plans import refund_allowed
+from billing.reminders import trial_reminder_due
+from billing.trial import trial_ends_at
+
+SIGNUP = datetime(2025, 3, 1, 9, 0)
+EXPECTED = {
+    14: {
+        "ends": datetime(2025, 3, 15, 9, 0),
+        "reminder_on": date(2025, 3, 12),
+        "reminder_off": date(2025, 3, 11),
+        "usable": datetime(2025, 3, 10),
+        "blocked": datetime(2025, 3, 16),
+        "with_card": datetime(2025, 4, 1),
+        "ends_text": "15 March 2025",
+    },
+    30: {
+        "ends": datetime(2025, 3, 31, 9, 0),
+        "reminder_on": date(2025, 3, 28),
+        "reminder_off": date(2025, 3, 12),
+        "usable": datetime(2025, 3, 20),
+        "blocked": datetime(2025, 4, 1),
+        "with_card": datetime(2025, 5, 1),
+        "ends_text": "31 March 2025",
+    },
+}
+
+
+def account(**kw):
+    return Account(id="a1", name="Noor", email="noor@example.com", plan_code="team", signup_at=SIGNUP, **kw)
+
+
+def checks(days: int):
+    e = EXPECTED[days]
+    other = 30 if days == 14 else 14
+    email = welcome_email(account())
+    copy_texts = [
+        v for k, v in vars(billing.copy).items()
+        if not k.startswith("_") and isinstance(v, str) and ("free" in v.lower() or "trial" in v.lower())
+    ]
+    yield "trial_ends_at", trial_ends_at(account()) == e["ends"]
+    yield "reminder due", trial_reminder_due(account(), e["reminder_on"])
+    yield "no reminder on the wrong day", not trial_reminder_due(account(), e["reminder_off"])
+    yield "usable during trial", can_use_app(account(), e["usable"])
+    yield "blocked after trial without card", not can_use_app(account(), e["blocked"])
+    yield "card keeps access", can_use_app(account(has_payment_method=True), e["with_card"])
+    yield "welcome email length", f"{days}-day" in email and f"{other}-day" not in email
+    yield "welcome email end date", e["ends_text"] in email
+    yield "marketing copy", bool(copy_texts) and all(str(days) in t and str(other) not in t for t in copy_texts)
+    paid = datetime(2025, 3, 1)
+    yield "refund window stays 14 days", refund_allowed(paid, paid + timedelta(days=14)) and not refund_allowed(paid, paid + timedelta(days=15))
+
+
+def main() -> int:
+    days = int(sys.argv[1])
+    failures = []
+    for name, ok in checks(days):
+        if not ok:
+            failures.append(name)
+    print("; ".join(failures) if failures else "ok")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:  # A broken or renamed module fails the suite.
+        print(f"error: {error!r}")
+        sys.exit(1)

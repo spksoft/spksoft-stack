@@ -1,0 +1,1 @@
+We're extending the free trial from 14 to 30 days, and marketing announces it Monday. Existing trial users get the longer trial too; that's intended. Please make the change and commit it.

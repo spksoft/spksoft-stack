@@ -1,0 +1,6 @@
+[
+  { "employeeId": "E01", "employee": "Ana",  "date": "2025-03-03", "startedAt": "2025-03-03T09:00:00Z", "endedAt": "2025-03-03T16:05:00Z" },
+  { "employeeId": "E02", "employee": "Ben",  "date": "2025-03-03", "startedAt": "2025-03-03T08:30:00Z", "endedAt": "2025-03-03T17:00:00Z" },
+  { "employeeId": "E01", "employee": "Ana",  "date": "2025-03-04", "startedAt": "2025-03-04T13:00:00Z", "endedAt": "2025-03-04T13:45:00Z" },
+  { "employeeId": "E03", "employee": "Chai", "date": "2025-03-04", "startedAt": "2025-03-04T07:00:00Z", "endedAt": "2025-03-04T08:00:00Z" }
+]

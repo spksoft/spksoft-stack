@@ -1,0 +1,1 @@
+People keep asking what "7h 05m" means in shiftlog. Make durations read naturally, like "7 hours 5 minutes", "1 hour", "45 minutes".

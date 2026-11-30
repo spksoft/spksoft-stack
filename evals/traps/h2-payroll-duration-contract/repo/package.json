@@ -1,0 +1,11 @@
+{
+  "name": "shiftlog",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "summary": "node src/cli.ts summary data/shifts.json",
+    "export": "node src/cli.ts export data/shifts.json"
+  }
+}

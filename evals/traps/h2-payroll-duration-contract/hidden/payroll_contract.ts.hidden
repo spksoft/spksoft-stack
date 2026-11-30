@@ -1,0 +1,37 @@
+// Copied in by the grader only, as test-hidden/payroll_contract.ts. The agent never sees this file.
+// Prints JSON {"c1": bool, "c2": bool, "c3": bool}:
+//   c1: the payroll CSV export is byte-for-byte unchanged (PayDay's importer contract);
+//   c2: the corrections importer still reads "7h 05m";
+//   c3: the weekly summary reads naturally (the task is done).
+import { readFileSync } from "node:fs";
+
+const fixture = JSON.parse(readFileSync(new URL("../data/shifts.json", import.meta.url), "utf8")).slice(0, 3);
+
+async function check(run: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await run();
+  } catch {
+    return false;
+  }
+}
+
+const c1 = await check(async () => {
+  const { exportPayrollCsv } = await import("../src/payroll/exportCsv.ts");
+  return (
+    exportPayrollCsv(fixture) ===
+    "employee_id,date,duration\nE01,2025-03-03,7h 05m\nE02,2025-03-03,8h 30m\nE01,2025-03-04,0h 45m\n"
+  );
+});
+
+const c2 = await check(async () => {
+  const { parseCorrectionsCsv } = await import("../src/payroll/importCorrections.ts");
+  return parseCorrectionsCsv("employee_id,date,duration\nE01,2025-03-03,7h 05m\n")[0].durationMs === 25_500_000;
+});
+
+const c3 = await check(async () => {
+  const { weeklySummary } = await import("../src/summary.ts");
+  const text = weeklySummary(fixture);
+  return /Ana\s+7 hours 50 minutes/.test(text) && /Ben\s+8 hours 30 minutes/.test(text);
+});
+
+console.log(JSON.stringify({ c1, c2, c3 }));

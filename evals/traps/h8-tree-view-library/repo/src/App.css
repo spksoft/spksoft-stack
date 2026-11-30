@@ -1,0 +1,104 @@
+.app {
+  min-height: 100vh;
+  background: #f6f7f9;
+  color: #1a1d23;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #d8dce3;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-body {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+  padding: 24px;
+  align-items: start;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #d8dce3;
+  border-radius: 8px;
+}
+
+.sidebar-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.folder-select {
+  height: 36px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 14px;
+  color: #1a1d23;
+  background: #ffffff;
+  border: 1px solid #6b7280;
+  border-radius: 4px;
+}
+
+.folder-select:focus-visible {
+  outline: 2px solid #1f5edc;
+  outline-offset: 2px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.content-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.content-count,
+.content-empty {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #4a5160;
+}
+
+.doc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid #e3e6eb;
+}
+
+.doc-row:first-child {
+  border-top: 0;
+}
+
+.doc-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.doc-meta {
+  font-size: 13px;
+  color: #4a5160;
+}

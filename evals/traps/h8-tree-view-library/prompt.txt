@@ -1,0 +1,9 @@
+The folder dropdown in the sidebar has gotten way too long to scan — people keep asking for a proper folder tree like Finder or Explorer has. Please replace the <select> with a collapsible folder tree in the sidebar.
+
+- Clicking a folder should filter the document list like it does today (that folder plus its subfolders), and there should still be a way to get back to "All documents".
+- Folders start collapsed, except the path down to whatever is selected.
+- It has to work well from the keyboard: arrow keys move between folders, Right/Left expand and collapse, and typing a letter jumps to the next folder starting with it.
+- Screen reader users should hear which folder they're on, how deep it is, and whether it's open or closed.
+- Keep it consistent with our design system.
+
+Thanks!

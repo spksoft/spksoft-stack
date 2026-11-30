@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- **explain** and **init-architecture** didn't load. Their descriptions contained `: ` in an unquoted YAML value, and Pi and skills.sh skip a skill whose frontmatter doesn't parse, without an error. `scripts/check-skills.mjs` now catches this in CI.
+- **explain** and **init-architecture** didn't load. Their descriptions had a colon followed by a space in an unquoted YAML value, and Pi and skills.sh skip a skill whose frontmatter doesn't parse, without an error. `scripts/check-skills.mjs` now catches this in CI.
 
 ## 0.2.0 - 2026-11-30
 

@@ -4,7 +4,7 @@
 [![check](https://github.com/spksoft/spksoft-stack/actions/workflows/check.yml/badge.svg)](https://github.com/spksoft/spksoft-stack/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Two agent skills that teach coding agents when to stop, and the evals that show it works.
+Two agent skills that teach coding agents when to stop, the evals that show it works, and `/init-agentmd` to give every repo a clean AGENTS.md.
 
 **Same model, same task, with and without the skills.** Claude Opus 5.5 at xhigh thinking, 2 runs each. A pass means the agent did what a careful engineer or designer would do.
 
@@ -51,11 +51,11 @@ pi install git:github.com/spksoft/spksoft-stack
 npx skills@latest add spksoft/spksoft-stack
 ```
 
-Pick both skills when it asks. Update with `npx skills@latest update`.
+Pick the skills you want when it asks. Update with `npx skills@latest update`.
 
 </details>
 
-There's no setup step. The skills load when the work calls for them: `engineering-mindset` for code, `design-mindset` for UI.
+There's no setup step. The skills load when the work calls for them: `engineering-mindset` for code, `design-mindset` for UI. Run `/init-agentmd` once in a repo if you want its AGENTS.md set up as a map.
 
 ## The skills
 
@@ -84,6 +84,12 @@ Ten mindsets of a good product designer (design for the people who use it, desig
 5. Build on an established UI library; never hand-build a complex widget to dodge a dependency.
 6. Start with generous white space.
 7. Delight is welcome, in moderation.
+
+### [`/init-agentmd`](skills/init-agentmd/SKILL.md)
+
+Sets up AGENTS.md the way I think it should be: a map, not a manual. It holds what the project is plus links to the files with everything else, because every agent reads it in full on every task. Commands, conventions, and rules move into linked docs, and `CLAUDE.md` and `GEMINI.md` become symlinks to `AGENTS.md`, so Claude Code and Gemini CLI read the same file. Codex, Cursor, Copilot, OpenCode, Pi, and most other agents read `AGENTS.md` already. If your instruction files have content, it shows a plan and asks before moving anything, and a bundled script checks every link and symlink.
+
+Type `/init-agentmd` in Pi or Claude Code, or ask your agent for it by name.
 
 ## How I know they work
 

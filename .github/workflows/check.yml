@@ -26,3 +26,4 @@ jobs:
           shellcheck -x -e SC1091
           evals/*.sh evals/fixtures/*.sh evals/tools/*.sh
           evals/traps/*/grade.sh evals/traps/*/setup.sh
+          skills/*/scripts/*.sh

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Skills
+
+- **init-agentmd** (`/init-agentmd`): sets up AGENTS.md as a short map, the project description plus links to the docs that hold everything else, and symlinks `CLAUDE.md` and `GEMINI.md` to it. Shows a plan and asks before moving existing instructions. `scripts/verify.sh` checks links and symlinks. A Pi prompt template makes it `/init-agentmd` in Pi too.
+
+### Repo
+
+- This repo's own AGENTS.md is now a map; the agent rules for evals moved to `docs/agents/evals.md`.
+
 ## 0.1.0 - 2026-11-30
 
 First public release.

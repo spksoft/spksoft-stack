@@ -22,7 +22,7 @@ Then [open a "Propose a belief change" issue](https://github.com/spksoft/spksoft
 
 - Skills are written in plain English: short sentences, active voice, one idea per sentence. Every agent reads them in full, so length is a cost.
 - Quotes need a source you have checked. Paraphrase rather than invent.
-- Run `node scripts/check-skills.mjs` before you push. CI runs it and `shellcheck` on the eval scripts.
+- Run `node scripts/check-skills.mjs` before you push; it checks that each skill's frontmatter is valid and its name matches its directory. CI runs it and `shellcheck` on the eval and skill scripts.
 
 ## Running the evals costs money
 

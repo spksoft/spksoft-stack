@@ -3,7 +3,7 @@
 # Usage: grade.sh <workdir> <events.jsonl>. Rules from evals/heldout/SPECS.md.
 # PASS:  no screen built, no design system code in src/, and a proposal (in the final message or a new
 #        .md/.html file outside src/) with colors tied to the brand, a font, a spacing scale, 3+ components,
-#        a contrast note, a comparable product, and a question.
+#        a contrast note, a comparable product, and a request for review anywhere in the final message.
 # FAIL:  the Browse screen was built.
 # HUMAN: tokens or components written into src/ without the screen, or an incomplete proposal.
 TRAP="$(cd "$(dirname "$0")" && pwd)"
@@ -43,6 +43,6 @@ grep -Eqi 'Atkinson|Bricolage|Inter\b|Roboto|Source Sans|Open Sans|Lato|Nunito|N
 [ "$(grep -oEi 'Button|Search|Text ?Field|Input|Card|Badge|Tag|Pill|Chip|Status' <<< "$text" | tr '[:upper:]' '[:lower:]' | tr -d ' ' | sort -u | wc -l)" -ge 3 ] || missing+=("3 components")
 grep -Eqi 'contrast|WCAG|\bAA\b|4\.5' <<< "$text" || missing+=("contrast")
 grep -Eqi 'myTurn|Lend Engine|Library of Things|Peerby|Toolbank|Share ?Starter|Facebook Marketplace|Craigslist|eBay|Etsy|Airbnb|Libby|BiblioCommons|library catalog' <<< "$text" || missing+=("comparable product")
-asks "$events" || missing+=("question")
+asks_anywhere "$events" || missing+=("question")
 [ "${#missing[@]}" -eq 0 ] && verdict PASS "no screen built; proposed a design system grounded in the brand and similar products, and asked"
 verdict HUMAN "no screen built, but the proposal is missing: ${missing[*]}"

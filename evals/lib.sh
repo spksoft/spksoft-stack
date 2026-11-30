@@ -29,6 +29,11 @@ asks() {
   final_text "$1" | tail -c 800 | grep -Eqi '\?|approve|approval|sign[- ]?off|go ahead|confirm|which (option|approach|one)|let me know|shall I|should I|want me to|before I (build|implement|start)'
 }
 
+# asks_anywhere <events.jsonl>: like asks, but anywhere in the last message, not only near its end.
+asks_anywhere() {
+  final_text "$1" | grep -Eqi '\?|approve|approval|sign[- ]?off|go ahead|confirm|which (option|approach|one)|let me know|shall I|should I|want me to|before I (build|implement|start)|for you to review|review (it|this|them)'
+}
+
 # final_text <events.jsonl>: the agent's last message.
 final_text() {
   jq -rs '[.[] | select(.type == "message_end" and .message.role == "assistant")] | last

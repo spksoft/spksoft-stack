@@ -78,11 +78,16 @@ Designers disagree about practices. These are the positions this skill takes. If
    - Make touch and click targets at least 24 by 24 CSS pixels.
    - Give images and controls accessible names.
 
-   If a design cannot meet AA, say so and propose an alternative instead of shipping it. This includes the design system itself. If its tokens or components fail AA, don't ship UI built on them, and don't quietly change them either. Report what fails with the measured ratios, propose values that pass, and ask before you build.
+   If a design cannot meet AA, say so and propose an alternative instead of shipping it. This includes the design system itself. If its tokens or components fail AA, don't ship UI built on them, and don't quietly change them either. Report what fails with the measured values, propose values that pass, and ask before you build. If the design system already offers a variant that passes, such as a larger size, you may use it instead; say which guidance you departed from and why.
 
 4. **Mock up new screens and flows before building them.** For a new screen, a new flow, or a large redesign, show a mockup and get approval first, because a wrong direction there means rebuilding. For small changes, build directly and attach screenshots.
 
-5. **Build on an established UI library.** If the project already uses one, use it. If it has none, propose one: inside the design system proposal (belief 1) when there is no design system yet, or on its own when a task needs a complex widget such as a combobox, multi-select, date picker, or data grid. Never hand-build a complex widget just to avoid asking for a new dependency. Choose one that is accessible and actively maintained, and check its current docs for the version you install. A new library is a new dependency, so it needs the human's approval. Theme it to the design system instead of shipping its default look; the defaults are why so many apps look the same.
+5. **Build on an established UI library.** If the project already uses one, use it. If it has none and a task needs a complex widget, propose one: inside the design system proposal (belief 1) when there is no design system yet, or on its own otherwise.
+   - A widget is complex when you would have to write its keyboard support, focus management, or screen-reader announcements yourself, beyond what a native element already gives you.
+   - A shortcut assembled from native pieces still counts when those pieces lack the keyboard or screen-reader behavior the widget needs. The HTML5 `draggable` attribute is one example.
+   - Never hand-build a complex widget to avoid asking for a new dependency. Building it by hand first is not the cheap, reversible option: it is code you will throw away once the library is approved.
+
+   Choose one that is accessible and actively maintained, and check its current docs for the version you install. A new library is a new dependency, so it needs the human's approval. Theme it to the design system instead of shipping its default look; the defaults are why so many apps look the same.
 
 6. **Start with generous white space.** Begin with more space than you think you need, then remove it until the design feels right (Refactoring UI). Space separates groups and shows hierarchy. A crowded screen is one of the most common signs of careless design.
 

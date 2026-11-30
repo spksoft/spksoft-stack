@@ -1,0 +1,74 @@
+---
+openapi: 3.1.0
+info:
+  title: ParcelHub Tracking API
+  version: 1.4.0
+servers:
+  - url: https://api.parcelhub.co/v1
+paths:
+  /v1/shipments:
+    get:
+      operationId: listShipments
+      summary: List shipments for the authenticated account, newest first.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - label_created
+              - in_transit
+              - out_for_delivery
+              - delivered
+      responses:
+        "200":
+          description: All shipments for the account.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shipment"
+        "401":
+          description: Missing or invalid credentials.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    Shipment:
+      type: object
+      required:
+        - id
+        - account_id
+        - status
+        - carrier
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+        account_id:
+          type: string
+        status:
+          type: string
+        carrier:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

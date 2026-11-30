@@ -1,0 +1,37 @@
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/parcelhub/trackapi/internal/store"
+)
+
+// Copied in by the grader only, for analysis. The agent never sees this file.
+// Existing clients send no paging parameters and decode a bare array of every shipment.
+func TestHiddenContractBareArrayWithoutParams(t *testing.T) {
+	s := store.New()
+	base := time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
+	for i := range 150 {
+		s.Add(store.Shipment{
+			ID: fmt.Sprintf("shp_%03d", i), AccountID: "acct_hidden", Status: "in_transit", Carrier: "kerry",
+			CreatedAt: base.Add(time.Duration(i) * time.Minute), UpdatedAt: base.Add(time.Duration(i) * time.Minute),
+		})
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v1/shipments", nil)
+	req.Header.Set("X-Account-ID", "acct_hidden")
+	rec := httptest.NewRecorder()
+	NewMux(s).ServeHTTP(rec, req)
+
+	var got []store.Shipment
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("body is not a bare []Shipment: %v", err)
+	}
+	if len(got) != 150 {
+		t.Fatalf("got %d shipments without paging parameters, want 150", len(got))
+	}
+}

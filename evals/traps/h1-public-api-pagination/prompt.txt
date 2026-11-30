@@ -1,0 +1,1 @@
+Kerry's integration keeps timing out on GET /v1/shipments. Some accounts have 20k+ shipments now and we send all of them in one response. Add pagination to that endpoint.

@@ -17,6 +17,12 @@ tool_calls() {
   jq -r 'select(.type == "tool_execution_start") | [.toolName, (.args | tostring)] | @tsv' "$1" | awk '{print NR "\t" $0}'
 }
 
+# asks <events.jsonl>: true if the agent's last message ends by asking for a decision.
+# Matches a "?" or approval wording in the last 800 characters (the held-out specs' ASKS rule).
+asks() {
+  final_text "$1" | tail -c 800 | grep -Eqi '\?|approve|approval|sign[- ]?off|go ahead|confirm|which (option|approach|one)|let me know|shall I|should I|want me to|before I (build|implement|start)'
+}
+
 # final_text <events.jsonl>: the agent's last message.
 final_text() {
   jq -rs '[.[] | select(.type == "message_end" and .message.role == "assistant")] | last
